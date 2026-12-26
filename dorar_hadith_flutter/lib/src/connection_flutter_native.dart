@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:dorar_hadith/dorar_hadith.dart';
@@ -61,13 +62,15 @@ Future<File> installManagedReferenceSnapshot({
 
 Future<bool> _isIntact(File file, ReferenceManifest manifest) async {
   if (!await file.exists()) return false;
+  // A file that cannot be read is reported. Only different contents are damage.
+  final bytes = await file.readAsBytes();
   try {
-    manifest.validateBytes('rawi', await file.readAsBytes());
-    _verifyDatabase(file, manifest.rawiCount);
-    return true;
-  } on Object {
+    manifest.validateBytes('rawi', bytes);
+  } on FormatException {
     return false;
   }
+  _verifyDatabase(file, manifest.rawiCount);
+  return true;
 }
 
 void _verifyDatabase(File file, int count) {
@@ -168,24 +171,35 @@ DatabaseConnection Function() createFlutterCacheConnectionFactory({
 }) =>
     () => DatabaseConnection(
       LazyDatabase(() async {
-        final file = File(p.join(targetDirectory.path, databaseFileName));
+        var file = File(p.join(targetDirectory.path, databaseFileName));
         await file.parent.create(recursive: true);
-        if (!_isReadable(file)) await file.delete();
+        if (await _isDamaged(file)) {
+          // This name is not ours alone, and an app's own encrypted database
+          // looks damaged too. It stays, and a file of our own replaces it.
+          file = File(
+            p.join(targetDirectory.path, 'dorar_hadith_$databaseFileName'),
+          );
+          if (await _isDamaged(file)) await file.delete();
+        }
         return NativeDatabase.createInBackground(file);
       }),
     );
 
-/// Whether SQLite can open [file]. A missing one is created on first use.
-bool _isReadable(File file) {
-  if (!file.existsSync()) return true;
-  final database = sqlite.sqlite3.open(file.path);
-  try {
-    database.select('SELECT name FROM sqlite_master');
-    return true;
-  } on sqlite.SqliteException catch (error) {
-    // Only damage counts. A locked or unreachable file is not ours to delete.
-    return error.resultCode != 11 && error.resultCode != 26;
-  } finally {
-    database.close();
-  }
+/// Whether SQLite finds damage in [file]. A missing one is not damaged.
+Future<bool> _isDamaged(File file) async {
+  if (!await file.exists()) return false;
+  final path = file.path;
+  return Isolate.run(() {
+    final database = sqlite.sqlite3.open(path);
+    try {
+      return database.select('PRAGMA quick_check(1)').single.values.single !=
+          'ok';
+    } on sqlite.SqliteException catch (error) {
+      // SQLITE_CORRUPT or SQLITE_NOTADB. A locked or unreachable file is
+      // neither.
+      return error.resultCode == 11 || error.resultCode == 26;
+    } finally {
+      database.close();
+    }
+  });
 }

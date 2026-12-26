@@ -16,8 +16,9 @@
 ## Unreleased
 
 - A full cache no longer loads every saved response to remove the oldest one.
-- A damaged cache no longer blocks requests. The Flutter adapter starts a new
-  cache, and opens it outside the UI isolate.
+- A damaged cache no longer blocks requests. The Flutter adapter leaves the file
+  in place, uses `dorar_hadith_cache.db` beside it, and opens the cache outside
+  the UI isolate.
 - The Flutter adapter replaces a damaged copy of its managed narrator snapshot
   instead of failing until the user deletes the file.
 

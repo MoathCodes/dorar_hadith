@@ -51,7 +51,12 @@ class CacheService implements CacheStore {
 
   Future<void> dispose() async {
     _cacheManager.clear();
-    await database.close();
+    try {
+      await database.close();
+    } on Object {
+      // A cache that never opened has nothing to close, and must not replace
+      // the answer the caller already has.
+    }
   }
 
   @override
@@ -74,7 +79,8 @@ class CacheService implements CacheStore {
     return dbEntryFuture.then((dbEntry) {
       if (dbEntry == null) return null;
       if (dbEntry.expiredAt.isBefore(DateTime.now())) {
-        database.deleteCacheEntry(scoped);
+        // A read-only cache must not turn an old answer into an error.
+        database.deleteCacheEntry(scoped).ignore();
         return null;
       }
       final entry = CacheEntry(

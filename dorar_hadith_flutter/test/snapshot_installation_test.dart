@@ -136,7 +136,7 @@ void main() {
       expect(await other.readAsString(), 'mine');
     },
   );
-  test('a damaged cache starts empty; a readable one is kept', () async {
+  test('a damaged cache is left alone and a new one is kept', () async {
     final file = File('${dir.path}/cache.db');
     CacheDatabase open() => CacheDatabase(
       createFlutterCacheConnectionFactory(targetDirectory: dir)(),
@@ -157,7 +157,61 @@ void main() {
     cache = open();
     expect(await cache.countCacheEntries(), 1);
     await cache.close();
+    expect(await file.readAsString(), 'not a database' * 100);
+
+    // Our own replacement can be damaged too, and is started again.
+    final own = File('${dir.path}/dorar_hadith_cache.db');
+    await own.writeAsString('not a database' * 100);
+    cache = open();
+    expect(await cache.countCacheEntries(), 0);
+    await cache.close();
   });
+  test('a cache with a damaged page is replaced', () async {
+    final file = File('${dir.path}/cache.db');
+    CacheDatabase open() => CacheDatabase(
+      createFlutterCacheConnectionFactory(targetDirectory: dir)(),
+    );
+    var cache = open();
+    for (var i = 0; i < 20; i++) {
+      await cache.insertOrUpdateCacheEntry(
+        CacheTableCompanion.insert(
+          body: 'body' * 2000,
+          header: '',
+          key: 'key$i',
+          expiredAt: DateTime(2100),
+        ),
+      );
+    }
+    await cache.close();
+    // The first page holds the schema and stays readable.
+    final bytes = await file.readAsBytes();
+    bytes.fillRange(4096, bytes.length, 0xff);
+    await file.writeAsBytes(bytes);
+
+    cache = open();
+    expect(await cache.countCacheEntries(), 0);
+    await cache.close();
+  });
+  test(
+    'a snapshot that cannot be read is reported, not replaced',
+    () async {
+      final (manifest, bytes) = await snapshot(dir, 'locked', 4);
+      Future<File> install() => installManagedReferenceSnapshot(
+        directory: dir,
+        manifest: manifest,
+        bytes: bytes,
+      );
+      final file = await install();
+      await Process.run('chmod', ['000', file.path]);
+      await expectLater(
+        install(),
+        throwsA(isA<DorarFlutterAdapterException>()),
+      );
+      await Process.run('chmod', ['600', file.path]);
+      expect(await file.readAsBytes(), bytes);
+    },
+    skip: Platform.isWindows ? 'Uses POSIX file permissions' : false,
+  );
   test(
     'a custom path created during asset loading is never overwritten',
     () async {
