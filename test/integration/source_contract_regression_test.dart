@@ -246,6 +246,23 @@ void main() {
     expect(partial.metadata.diagnostics!.skippedCount, 1);
     expect(partial.metadata.diagnostics!.warnings.single.recordId, '123');
   });
+  test('an unusable cache database does not hide the answer', () async {
+    final dir = await Directory.systemTemp.createTemp('dorar-cache-damaged');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/cache.db');
+    await file.writeAsString('not a database' * 100);
+    final http = DorarHttpClient(
+      client: MockClient(
+        (_) async => createUtf8Response(mockHadithByIdResponse, 200),
+      ),
+    );
+    addTearDown(http.dispose);
+    final result = await HadithService(
+      client: http,
+      cache: CacheService(database: CacheDatabase(NativeDatabase(file))),
+    ).getById('123');
+    expect(result.hadith, contains('إنما الأعمال بالنيات'));
+  });
   test('corrupt raw cache is evicted individually and persistent raw hits preserve render mode', () async {
     final dir = await Directory.systemTemp.createTemp('dorar-cache-contract');
     addTearDown(() => dir.delete(recursive: true));

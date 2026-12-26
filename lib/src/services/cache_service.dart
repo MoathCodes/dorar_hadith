@@ -29,7 +29,8 @@ class CacheService implements CacheStore {
   }) : _cacheManager =
            cacheManager ??
            InMemoryCacheManager(defaultTtl: defaultTtl, maxSize: maxCacheSize) {
-    unawaited(database.clearExpiredCache());
+    // A damaged cache is a miss for every caller, not an uncaught error here.
+    database.clearExpiredCache().ignore();
   }
 
   String _scopedKey(String key) => 'v$formatVersion:$key';

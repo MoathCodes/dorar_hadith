@@ -12,6 +12,7 @@ import 'adapter_exception.dart';
 typedef FlutterDatabaseAssetLoader = Future<Uint8List> Function();
 
 /// Installs a verified immutable snapshot. Old references and mutable caches remain.
+/// A damaged copy of this same snapshot is replaced from [bytes].
 Future<File> installManagedReferenceSnapshot({
   required Directory directory,
   required ReferenceManifest manifest,
@@ -21,11 +22,7 @@ Future<File> installManagedReferenceSnapshot({
     manifest.validateBytes('rawi', bytes);
     await directory.create(recursive: true);
     final destination = File(p.join(directory.path, manifest.databaseFileName));
-    if (await destination.exists()) {
-      manifest.validateBytes('rawi', await destination.readAsBytes());
-      _verifyDatabase(destination, manifest.rawiCount);
-      return destination;
-    }
+    if (await _isIntact(destination, manifest)) return destination;
     final temporary = File(
       '${destination.path}.$pid.${DateTime.now().microsecondsSinceEpoch}.${Random.secure().nextInt(0x7fffffff)}.tmp',
     );
@@ -34,15 +31,11 @@ Future<File> installManagedReferenceSnapshot({
       manifest.validateBytes('rawi', await temporary.readAsBytes());
       _verifyDatabase(temporary, manifest.rawiCount);
       // Another installer may have completed while the temporary file was checked.
-      if (await destination.exists()) {
-        manifest.validateBytes('rawi', await destination.readAsBytes());
-      } else {
+      if (!await _isIntact(destination, manifest)) {
         try {
           await temporary.rename(destination.path);
         } on FileSystemException {
-          if (!await destination.exists()) rethrow;
-          manifest.validateBytes('rawi', await destination.readAsBytes());
-          _verifyDatabase(destination, manifest.rawiCount);
+          if (!await _isIntact(destination, manifest)) rethrow;
         }
       }
     } finally {
@@ -63,6 +56,17 @@ Future<File> installManagedReferenceSnapshot({
       'Could not install managed reference snapshot',
       cause: e,
     );
+  }
+}
+
+Future<bool> _isIntact(File file, ReferenceManifest manifest) async {
+  if (!await file.exists()) return false;
+  try {
+    manifest.validateBytes('rawi', await file.readAsBytes());
+    _verifyDatabase(file, manifest.rawiCount);
+    return true;
+  } on Object {
+    return false;
   }
 }
 
@@ -166,6 +170,22 @@ DatabaseConnection Function() createFlutterCacheConnectionFactory({
       LazyDatabase(() async {
         final file = File(p.join(targetDirectory.path, databaseFileName));
         await file.parent.create(recursive: true);
-        return NativeDatabase(file);
+        if (!_isReadable(file)) await file.delete();
+        return NativeDatabase.createInBackground(file);
       }),
     );
+
+/// Whether SQLite can open [file]. A missing one is created on first use.
+bool _isReadable(File file) {
+  if (!file.existsSync()) return true;
+  final database = sqlite.sqlite3.open(file.path);
+  try {
+    database.select('SELECT name FROM sqlite_master');
+    return true;
+  } on sqlite.SqliteException catch (error) {
+    // Only damage counts. A locked or unreachable file is not ours to delete.
+    return error.resultCode != 11 && error.resultCode != 26;
+  } finally {
+    database.close();
+  }
+}

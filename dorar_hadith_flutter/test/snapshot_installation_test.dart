@@ -105,21 +105,22 @@ void main() {
     manifest.validateBytes('rawi', await files.first.readAsBytes());
   });
   test(
-    'corruption is actionable and does not remove other snapshots or cache',
+    'a damaged snapshot is replaced; other files and a bad bundle are not used',
     () async {
       final (manifest, bytes) = await snapshot(dir, 'integrity', 4);
-      final file = await installManagedReferenceSnapshot(
+      Future<File> install(Uint8List data) => installManagedReferenceSnapshot(
         directory: dir,
         manifest: manifest,
-        bytes: bytes,
+        bytes: data,
       );
+      final other = File('${dir.path}/other.db');
+      await other.writeAsString('mine');
+      final file = await install(bytes);
+
       await file.writeAsString('corruption');
+      final bad = Uint8List.fromList(bytes)..[0] = 0;
       await expectLater(
-        installManagedReferenceSnapshot(
-          directory: dir,
-          manifest: manifest,
-          bytes: bytes,
-        ),
+        install(bad),
         throwsA(
           isA<DorarFlutterAdapterException>().having(
             (e) => e.failure,
@@ -129,17 +130,34 @@ void main() {
         ),
       );
       expect(await file.readAsString(), 'corruption');
-      final bad = Uint8List.fromList(bytes)..[0] = 0;
-      await expectLater(
-        installManagedReferenceSnapshot(
-          directory: dir,
-          manifest: manifest,
-          bytes: bad,
-        ),
-        throwsA(isA<DorarFlutterAdapterException>()),
-      );
+
+      await install(bytes);
+      expect(await file.readAsBytes(), bytes);
+      expect(await other.readAsString(), 'mine');
     },
   );
+  test('a damaged cache starts empty; a readable one is kept', () async {
+    final file = File('${dir.path}/cache.db');
+    CacheDatabase open() => CacheDatabase(
+      createFlutterCacheConnectionFactory(targetDirectory: dir)(),
+    );
+    await file.writeAsString('not a database' * 100);
+    var cache = open();
+    expect(await cache.countCacheEntries(), 0);
+    await cache.insertOrUpdateCacheEntry(
+      CacheTableCompanion.insert(
+        body: 'body',
+        header: '',
+        key: 'key',
+        expiredAt: DateTime(2100),
+      ),
+    );
+    await cache.close();
+
+    cache = open();
+    expect(await cache.countCacheEntries(), 1);
+    await cache.close();
+  });
   test(
     'a custom path created during asset loading is never overwritten',
     () async {
