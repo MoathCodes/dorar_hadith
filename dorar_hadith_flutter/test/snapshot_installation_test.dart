@@ -159,12 +159,30 @@ void main() {
     await cache.close();
     expect(await file.readAsString(), 'not a database' * 100);
 
-    // Our own replacement can be damaged too, and is started again.
-    final own = File('${dir.path}/dorar_hadith_cache.db');
-    await own.writeAsString('not a database' * 100);
+    // The replacement can be damaged too. It also stays.
+    final replacement = File('${dir.path}/dorar_hadith_1_cache.db');
+    await replacement.writeAsString('damaged');
     cache = open();
     expect(await cache.countCacheEntries(), 0);
     await cache.close();
+    expect(await replacement.readAsString(), 'damaged');
+  });
+  test('a damaged cache in a subfolder is replaced beside it', () async {
+    final file = File('${dir.path}/responses/cache.db');
+    await file.create(recursive: true);
+    await file.writeAsString('not a database' * 100);
+    final cache = CacheDatabase(
+      createFlutterCacheConnectionFactory(
+        targetDirectory: dir,
+        databaseFileName: 'responses/cache.db',
+      )(),
+    );
+    expect(await cache.countCacheEntries(), 0);
+    await cache.close();
+    expect(
+      File('${dir.path}/responses/dorar_hadith_1_cache.db').existsSync(),
+      isTrue,
+    );
   });
   test('a cache with a damaged page is replaced', () async {
     final file = File('${dir.path}/cache.db');

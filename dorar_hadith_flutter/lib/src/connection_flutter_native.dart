@@ -171,15 +171,18 @@ DatabaseConnection Function() createFlutterCacheConnectionFactory({
 }) =>
     () => DatabaseConnection(
       LazyDatabase(() async {
-        var file = File(p.join(targetDirectory.path, databaseFileName));
-        await file.parent.create(recursive: true);
-        if (await _isDamaged(file)) {
-          // This name is not ours alone, and an app's own encrypted database
-          // looks damaged too. It stays, and a file of our own replaces it.
+        final original = File(p.join(targetDirectory.path, databaseFileName));
+        await original.parent.create(recursive: true);
+        // The file may belong to the app, whose encrypted database looks damaged
+        // too. So nothing is deleted, and the next free name takes over.
+        var file = original;
+        for (var next = 1; await _isDamaged(file); next++) {
           file = File(
-            p.join(targetDirectory.path, 'dorar_hadith_$databaseFileName'),
+            p.join(
+              original.parent.path,
+              'dorar_hadith_${next}_${p.basename(original.path)}',
+            ),
           );
-          if (await _isDamaged(file)) await file.delete();
         }
         return NativeDatabase.createInBackground(file);
       }),
