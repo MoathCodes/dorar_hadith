@@ -25,7 +25,7 @@ class CachedDorarTransport {
         ? ''
         : ':${sha256.convert(utf8.encode(jsonEncode((headers.entries.toList()..sort((a, b) => a.key.compareTo(b.key))).map((e) => [e.key.toLowerCase(), e.value]).toList())))}';
     final key = 'raw:$endpoint:$url$vary';
-    final cached = await cache.get(key);
+    final cached = await _read(key);
     if (cached != null) {
       try {
         final envelope = jsonDecode(cached.body) as Map<String, dynamic>;
@@ -56,7 +56,7 @@ class CachedDorarTransport {
       } on Object {
         /* Corrupt cached source is a miss, never another model. */
       }
-      await cache.remove(key);
+      await _ignoreFailure(cache.remove(key));
     }
     final response = await client.getResponse(url, headers: headers);
     final body = response.body;
@@ -69,23 +69,25 @@ class CachedDorarTransport {
     }
     final now = response.fetchedAt;
     final hash = sha256.convert(utf8.encode(body)).toString();
-    await cache.set(
-      CacheEntry(
-        key: key,
-        body: jsonEncode({
-          'version': 3,
-          'endpoint': endpoint,
-          'status': response.statusCode,
-          'body': body,
-          'sha256': hash,
-          'fetchedAt': now.toIso8601String(),
-          'finalUri': response.finalUri?.toString(),
-          'contentType': response.contentType,
-          'encoding': response.encoding,
-        }),
-        header: '',
-        createdAt: now,
-        expiresAt: now.add(ttl),
+    await _ignoreFailure(
+      cache.set(
+        CacheEntry(
+          key: key,
+          body: jsonEncode({
+            'version': 3,
+            'endpoint': endpoint,
+            'status': response.statusCode,
+            'body': body,
+            'sha256': hash,
+            'fetchedAt': now.toIso8601String(),
+            'finalUri': response.finalUri?.toString(),
+            'contentType': response.contentType,
+            'encoding': response.encoding,
+          }),
+          header: '',
+          createdAt: now,
+          expiresAt: now.add(ttl),
+        ),
       ),
     );
     return SourceResponse(
@@ -101,6 +103,24 @@ class CachedDorarTransport {
         contentHash: hash,
       ),
     );
+  }
+
+  /// An unreadable cache is a miss: Dorar still has the answer.
+  Future<CacheEntry?> _read(String key) async {
+    try {
+      return await cache.get(key);
+    } on Object {
+      return null;
+    }
+  }
+
+  /// A full disk or a damaged cache must not hide a downloaded answer.
+  Future<void> _ignoreFailure(Future<void> change) async {
+    try {
+      await change;
+    } on Object {
+      return;
+    }
   }
 }
 

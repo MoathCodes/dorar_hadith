@@ -105,21 +105,22 @@ void main() {
     manifest.validateBytes('rawi', await files.first.readAsBytes());
   });
   test(
-    'corruption is actionable and does not remove other snapshots or cache',
+    'a damaged snapshot is replaced; other files and a bad bundle are not used',
     () async {
       final (manifest, bytes) = await snapshot(dir, 'integrity', 4);
-      final file = await installManagedReferenceSnapshot(
+      Future<File> install(Uint8List data) => installManagedReferenceSnapshot(
         directory: dir,
         manifest: manifest,
-        bytes: bytes,
+        bytes: data,
       );
+      final other = File('${dir.path}/other.db');
+      await other.writeAsString('mine');
+      final file = await install(bytes);
+
       await file.writeAsString('corruption');
+      final bad = Uint8List.fromList(bytes)..[0] = 0;
       await expectLater(
-        installManagedReferenceSnapshot(
-          directory: dir,
-          manifest: manifest,
-          bytes: bytes,
-        ),
+        install(bad),
         throwsA(
           isA<DorarFlutterAdapterException>().having(
             (e) => e.failure,
@@ -129,16 +130,105 @@ void main() {
         ),
       );
       expect(await file.readAsString(), 'corruption');
-      final bad = Uint8List.fromList(bytes)..[0] = 0;
-      await expectLater(
-        installManagedReferenceSnapshot(
-          directory: dir,
-          manifest: manifest,
-          bytes: bad,
+
+      await install(bytes);
+      expect(await file.readAsBytes(), bytes);
+      expect(await other.readAsString(), 'mine');
+    },
+  );
+  test('a damaged cache is left alone and a new one is kept', () async {
+    final file = File('${dir.path}/cache.db');
+    CacheDatabase open() => CacheDatabase(
+      createFlutterCacheConnectionFactory(targetDirectory: dir)(),
+    );
+    await file.writeAsString('not a database' * 100);
+    var cache = open();
+    expect(await cache.countCacheEntries(), 0);
+    await cache.insertOrUpdateCacheEntry(
+      CacheTableCompanion.insert(
+        body: 'body',
+        header: '',
+        key: 'key',
+        expiredAt: DateTime(2100),
+      ),
+    );
+    await cache.close();
+
+    cache = open();
+    expect(await cache.countCacheEntries(), 1);
+    await cache.close();
+    expect(await file.readAsString(), 'not a database' * 100);
+
+    // The replacement can be damaged too. It also stays.
+    final replacement = File('${dir.path}/dorar_hadith_1_cache.db');
+    await replacement.writeAsString('damaged');
+    cache = open();
+    expect(await cache.countCacheEntries(), 0);
+    await cache.close();
+    expect(await replacement.readAsString(), 'damaged');
+  });
+  test('a damaged cache in a subfolder is replaced beside it', () async {
+    final file = File('${dir.path}/responses/cache.db');
+    await file.create(recursive: true);
+    await file.writeAsString('not a database' * 100);
+    final cache = CacheDatabase(
+      createFlutterCacheConnectionFactory(
+        targetDirectory: dir,
+        databaseFileName: 'responses/cache.db',
+      )(),
+    );
+    expect(await cache.countCacheEntries(), 0);
+    await cache.close();
+    expect(
+      File('${dir.path}/responses/dorar_hadith_1_cache.db').existsSync(),
+      isTrue,
+    );
+  });
+  test('a cache with a damaged page is replaced', () async {
+    final file = File('${dir.path}/cache.db');
+    CacheDatabase open() => CacheDatabase(
+      createFlutterCacheConnectionFactory(targetDirectory: dir)(),
+    );
+    var cache = open();
+    for (var i = 0; i < 20; i++) {
+      await cache.insertOrUpdateCacheEntry(
+        CacheTableCompanion.insert(
+          body: 'body' * 2000,
+          header: '',
+          key: 'key$i',
+          expiredAt: DateTime(2100),
         ),
+      );
+    }
+    await cache.close();
+    // The first page holds the schema and stays readable.
+    final bytes = await file.readAsBytes();
+    bytes.fillRange(4096, bytes.length, 0xff);
+    await file.writeAsBytes(bytes);
+
+    cache = open();
+    expect(await cache.countCacheEntries(), 0);
+    await cache.close();
+  });
+  test(
+    'a snapshot that cannot be read is reported, not replaced',
+    () async {
+      final (manifest, bytes) = await snapshot(dir, 'locked', 4);
+      Future<File> install() => installManagedReferenceSnapshot(
+        directory: dir,
+        manifest: manifest,
+        bytes: bytes,
+      );
+      final file = await install();
+      await Process.run('chmod', ['000', file.path]);
+      await expectLater(
+        install(),
         throwsA(isA<DorarFlutterAdapterException>()),
       );
+      await Process.run('chmod', ['600', file.path]);
+      expect(await file.readAsBytes(), bytes);
     },
+    skip: Platform.isWindows ? 'Uses POSIX file permissions' : false,
   );
   test(
     'a custom path created during asset loading is never overwritten',

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:dorar_hadith/dorar_hadith.dart';
@@ -12,6 +13,7 @@ import 'adapter_exception.dart';
 typedef FlutterDatabaseAssetLoader = Future<Uint8List> Function();
 
 /// Installs a verified immutable snapshot. Old references and mutable caches remain.
+/// A damaged copy of this same snapshot is replaced from [bytes].
 Future<File> installManagedReferenceSnapshot({
   required Directory directory,
   required ReferenceManifest manifest,
@@ -21,11 +23,7 @@ Future<File> installManagedReferenceSnapshot({
     manifest.validateBytes('rawi', bytes);
     await directory.create(recursive: true);
     final destination = File(p.join(directory.path, manifest.databaseFileName));
-    if (await destination.exists()) {
-      manifest.validateBytes('rawi', await destination.readAsBytes());
-      _verifyDatabase(destination, manifest.rawiCount);
-      return destination;
-    }
+    if (await _isIntact(destination, manifest)) return destination;
     final temporary = File(
       '${destination.path}.$pid.${DateTime.now().microsecondsSinceEpoch}.${Random.secure().nextInt(0x7fffffff)}.tmp',
     );
@@ -34,15 +32,11 @@ Future<File> installManagedReferenceSnapshot({
       manifest.validateBytes('rawi', await temporary.readAsBytes());
       _verifyDatabase(temporary, manifest.rawiCount);
       // Another installer may have completed while the temporary file was checked.
-      if (await destination.exists()) {
-        manifest.validateBytes('rawi', await destination.readAsBytes());
-      } else {
+      if (!await _isIntact(destination, manifest)) {
         try {
           await temporary.rename(destination.path);
         } on FileSystemException {
-          if (!await destination.exists()) rethrow;
-          manifest.validateBytes('rawi', await destination.readAsBytes());
-          _verifyDatabase(destination, manifest.rawiCount);
+          if (!await _isIntact(destination, manifest)) rethrow;
         }
       }
     } finally {
@@ -64,6 +58,19 @@ Future<File> installManagedReferenceSnapshot({
       cause: e,
     );
   }
+}
+
+Future<bool> _isIntact(File file, ReferenceManifest manifest) async {
+  if (!await file.exists()) return false;
+  // A file that cannot be read is reported. Only different contents are damage.
+  final bytes = await file.readAsBytes();
+  try {
+    manifest.validateBytes('rawi', bytes);
+  } on FormatException {
+    return false;
+  }
+  _verifyDatabase(file, manifest.rawiCount);
+  return true;
 }
 
 void _verifyDatabase(File file, int count) {
@@ -164,8 +171,38 @@ DatabaseConnection Function() createFlutterCacheConnectionFactory({
 }) =>
     () => DatabaseConnection(
       LazyDatabase(() async {
-        final file = File(p.join(targetDirectory.path, databaseFileName));
-        await file.parent.create(recursive: true);
-        return NativeDatabase(file);
+        final original = File(p.join(targetDirectory.path, databaseFileName));
+        await original.parent.create(recursive: true);
+        // The file may belong to the app, whose encrypted database looks damaged
+        // too. So nothing is deleted, and the next free name takes over.
+        var file = original;
+        for (var next = 1; await _isDamaged(file); next++) {
+          file = File(
+            p.join(
+              original.parent.path,
+              'dorar_hadith_${next}_${p.basename(original.path)}',
+            ),
+          );
+        }
+        return NativeDatabase.createInBackground(file);
       }),
     );
+
+/// Whether SQLite finds damage in [file]. A missing one is not damaged.
+Future<bool> _isDamaged(File file) async {
+  if (!await file.exists()) return false;
+  final path = file.path;
+  return Isolate.run(() {
+    final database = sqlite.sqlite3.open(path);
+    try {
+      return database.select('PRAGMA quick_check(1)').single.values.single !=
+          'ok';
+    } on sqlite.SqliteException catch (error) {
+      // SQLITE_CORRUPT or SQLITE_NOTADB. A locked or unreachable file is
+      // neither.
+      return error.resultCode == 11 || error.resultCode == 26;
+    } finally {
+      database.close();
+    }
+  });
+}

@@ -51,19 +51,13 @@ class CacheDatabase extends _$CacheDatabase {
   }) async {
     if (count <= 0) return;
 
-    final protected = <String>{?excludeKey, ...?excludeKeys};
-
-    final oldest = await (select(
-      cacheTable,
-    )..orderBy([(t) => OrderingTerm.asc(t.createdAt)])).get();
-
-    var removed = 0;
-    for (final entry in oldest) {
-      if (removed >= count) break;
-      if (protected.contains(entry.key)) continue;
-      await deleteCacheEntry(entry.key);
-      removed++;
-    }
+    // Chosen inside SQLite: reading the rows would load every saved page.
+    final oldest = selectOnly(cacheTable)
+      ..addColumns([cacheTable.key])
+      ..where(cacheTable.key.isNotIn({?excludeKey, ...?excludeKeys}))
+      ..orderBy([OrderingTerm.asc(cacheTable.createdAt)])
+      ..limit(count);
+    await (delete(cacheTable)..where((t) => t.key.isInQuery(oldest))).go();
   }
 
   /// Override the connection factory used when instantiating new databases.

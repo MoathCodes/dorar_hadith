@@ -2,6 +2,7 @@
 
 ## Contents
 
+- [Unreleased](#unreleased)
 - [0.6.1 (2026-10-06)](#061-2026-10-06)
 - [0.6.0 (2026-10-06)](#060-2026-10-06)
 - [0.5.0](#050)
@@ -11,6 +12,15 @@
 - [0.2.0](#020)
 - [0.1.1 - 2025-11-11](#011---2025-11-11)
 - [0.1.0 - 2025-11-10](#010---2025-11-10)
+
+## Unreleased
+
+- A full cache no longer loads every saved response to remove the oldest one.
+- A damaged cache no longer blocks requests. The Flutter adapter leaves the file
+  in place, uses `dorar_hadith_1_cache.db` beside it, and opens the cache outside
+  the UI isolate.
+- The Flutter adapter replaces a damaged copy of its managed narrator snapshot
+  instead of failing until the user deletes the file.
 
 ## 0.6.1 (2026-10-06)
 

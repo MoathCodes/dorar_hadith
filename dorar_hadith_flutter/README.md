@@ -38,7 +38,7 @@ The core dependency supplies JSON, database and manifest assets automatically. Y
 
 ## Native storage and initialization
 
-Native Flutter installs references atomically under a verified, snapshot-specific filename in application support storage and opens them read-only. The mutable API cache uses a separate `cache.db`. Upgrades preserve old `rawi.db`, old snapshots, cache, custom files and unrelated storage. Application favorites and history remain untouched.
+Native Flutter installs references atomically under a verified, snapshot-specific filename in application support storage and opens them read-only. The mutable API cache uses a separate `cache.db`. When SQLite cannot read that file, it stays in place and `dorar_hadith_1_cache.db` is used instead. Upgrades preserve old `rawi.db`, old snapshots, cache, custom files and unrelated storage. Application favorites and history remain untouched.
 
 ```dart
 await DorarHadithFlutter.ensureInitialized(databaseDirectory: myDirectory);
