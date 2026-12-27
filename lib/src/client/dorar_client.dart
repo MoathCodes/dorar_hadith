@@ -17,6 +17,8 @@ import '../services/reference_discovery_service.dart';
 import '../models/related_content.dart';
 import '../services/cache_service.dart';
 import '../services/hadith_service.dart';
+import '../services/inauthentic_narration_service.dart';
+import '../services/source_catalogue_service.dart';
 import '../services/mohdith_reference_service.dart';
 import '../services/mohdith_service.dart';
 import '../services/rawi_reference_service.dart';
@@ -103,6 +105,12 @@ class DorarClient {
   late final BookService book;
 
   late final CategoryService categories;
+
+  /// Widespread sayings that Dorar ruled are not authentic.
+  late final InauthenticNarrationService inauthentic;
+
+  /// The editions, explanation sources and scholars Dorar relies on.
+  late final SourceCatalogueService catalogue;
   late final ReferenceDiscoveryService referenceDiscovery;
 
   // === Reference Services (Asset-based, lightweight references) ===
@@ -174,6 +182,8 @@ class DorarClient {
       cache: _cacheService,
       transport: transport,
     );
+    inauthentic = InauthenticNarrationService(transport: transport);
+    catalogue = SourceCatalogueService(transport: transport);
     referenceDiscovery = ReferenceDiscoveryService(
       client: _httpClient,
       cache: _cacheService,

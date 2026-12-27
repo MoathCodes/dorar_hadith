@@ -217,8 +217,8 @@ return $default(_that.id,_that.name);case _:
 /// @nodoc
 @JsonSerializable()
 
-class _HadithCategory implements HadithCategory {
-  const _HadithCategory({required this.id, required this.name});
+class _HadithCategory extends HadithCategory {
+  const _HadithCategory({required this.id, required this.name}): super._();
   factory _HadithCategory.fromJson(Map<String, dynamic> json) => _$HadithCategoryFromJson(json);
 
 /// The category ID (from the URL path)

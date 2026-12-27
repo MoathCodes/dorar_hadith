@@ -2,7 +2,7 @@
 
 ## Contents
 
-- [Unreleased](#unreleased)
+- [0.8.0 (2026-12-27)](#080-2026-12-27)
 - [0.7.0 (2026-10-08)](#070-2026-10-08)
 - [0.6.1 (2026-10-06)](#061-2026-10-06)
 - [0.6.0 (2026-10-06)](#060-2026-10-06)
@@ -14,14 +14,41 @@
 - [0.1.1 - 2025-11-11](#011---2025-11-11)
 - [0.1.0 - 2025-11-10](#010---2025-11-10)
 
-## Unreleased
+## 0.8.0 (2026-12-27)
 
+Read the [migration guide](doc/MIGRATION_0_8_0.md). An exhaustive `switch` over `DorarException` needs one new case.
+
+### New on the site
+
+- `client.inauthentic` reads «أحاديث منتشرة لا تصح»: widespread sayings with Dorar's ruling on each, and the authentic hadith it offers instead.
+- `client.catalogue` reads the printed editions, the explanation sources and the scholars' biographies that Dorar relies on.
+- `CategoryBrowseParams` accepts `types`, `degrees` and `sort`, the filters on a topic's page.
+- `client.hadith.getCopyText` gives the text of the site's copy button.
+- `DorarOfficialApi` covers Dorar's official hadith API, for those it has given a token. It was tested against the documented examples, not with a live token.
+
+### For screens
+
+- `rulings` lists a hadith's rulings, each with its own tone. `hasSourceValue` treats Dorar's `-` as missing.
+- `recordKey` is a bookmark key that stays the same on every platform. `matchesRecordKey` also finds the older kind.
+- `findArabicMatches` finds words in vocalized text and gives ranges in the original.
+- `documentParagraphs` gives an explanation's paragraphs ready to lay out. `RenderToken` has `link` and `glossary`.
+- IDs have `tryParse`, and `webUri` where Dorar has a public page. Records have `webUri`, `explanationId`, `offersUsul` and `hasSameContentAs`.
+- `DetailedHadith.recoverFromJson` reads the plain fields of a damaged saved record.
+- Smaller helpers: `ExplanationReference.label`, `HadithCategory.toThematicCategory`, `ReferenceChoice.fromItem`, `HadithSearchParams.hasQuery` and `Validators.maxOptionalPhrases`.
+
+### Changed
+
+- **Breaking:** 401 and 403 throw `DorarAccessDeniedException` instead of `DorarNetworkException`.
+- `recordId`, `sourceId` and `gradingScholarId` return null for an ID Dorar could not have issued. They used to throw.
+- `HadithRecordId` accepts `-` and `_`.
+- `getChildren` gives `https://dorar.net` addresses instead of `https://www.dorar.net`.
+
+### Fixed
+
+- Hadiths in a topic no longer start with the dash of the list. Records saved with it lose it when read.
+- Links to a record's sources are recognized in both forms the site uses.
 - A full cache no longer loads every saved response to remove the oldest one.
-- A damaged cache no longer blocks requests. The Flutter adapter leaves the file
-  in place, uses `dorar_hadith_1_cache.db` beside it, and opens the cache outside
-  the UI isolate.
-- The Flutter adapter replaces a damaged copy of its managed narrator snapshot
-  instead of failing until the user deletes the file.
+- A cache that cannot be read or cleaned no longer blocks requests.
 
 ## 0.7.0 (2026-10-08)
 

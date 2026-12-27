@@ -12,11 +12,11 @@ Flutter setup for `dorar_hadith`, with verified bundled references, native snaps
 - [Browser setup](#browser-setup)
 - [Custom storage](#custom-storage)
 - [Asset keys](#asset-keys)
-- [Upgrading from 0.5.x](#upgrading-from-05x)
+- [Upgrading](#upgrading)
 
 ## Setup
 
-Install the adapter. Version 0.7.0 requires Dart 3.13.0 and Flutter 3.47.5 or later.
+Install the adapter. Version 0.8.0 requires Dart 3.13.0 and Flutter 3.47.5 or later.
 
 ```sh
 flutter pub add dorar_hadith_flutter
@@ -89,6 +89,8 @@ The core package supplies these bundle keys:
 
 ByteData conversions preserve the returned view's offset and length. Bytes outside that view are excluded from database content.
 
-## Upgrading from 0.5.x
+## Upgrading
 
-Read the [core migration guide](https://github.com/MoathCodes/dorar_hadith/blob/main/doc/MIGRATION_0_6_0.md) for structured explanation rendering, reviewed speaker attribution, filters, pagination, cache format 3 and saved JSON compatibility. The [release guide](https://github.com/MoathCodes/dorar_hadith/blob/main/doc/RELEASE_0_6_0.md) records publication checks. Tawaq application adoption is a separate task.
+From 0.7.0, read the [0.8.0 migration guide](https://github.com/MoathCodes/dorar_hadith/blob/main/doc/MIGRATION_0_8_0.md). The setup call stays the same.
+
+From 0.5.x, read the [0.6.0 migration guide](https://github.com/MoathCodes/dorar_hadith/blob/main/doc/MIGRATION_0_6_0.md) too, for structured explanation rendering, reviewed speaker attribution, filters, pagination, cache format 3 and saved JSON compatibility. The [release guide](https://github.com/MoathCodes/dorar_hadith/blob/main/doc/RELEASE.md) lists the publication checks.

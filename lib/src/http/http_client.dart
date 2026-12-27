@@ -125,6 +125,11 @@ class DorarHttpClient {
           );
         } else if (response.statusCode == 404) {
           throw DorarNotFoundException('Resource not found', resource: url);
+        } else if (response.statusCode == 401 || response.statusCode == 403) {
+          throw DorarAccessDeniedException(
+            'Dorar refused the request',
+            statusCode: response.statusCode,
+          );
         } else if (response.statusCode == 429) {
           // Rate limit - extract reset time if available
           final retryAfter = response.headers['retry-after'];

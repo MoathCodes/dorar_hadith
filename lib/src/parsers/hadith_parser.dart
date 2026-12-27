@@ -6,10 +6,10 @@ import 'verdict_tone_parser.dart';
 
 /// Display prefix cleanup. Source text and HTML must remain untouched.
 enum HadithTextCleanMode {
-  /// Site/API search listings: strip leading `N -` numbering only.
+  /// Site/API text search listings: strip leading `N -` numbering only.
   search,
 
-  /// By-id / similar / alternate / usul: strip `-` / `- :` prefixes.
+  /// Topic listings, by-id / similar / alternate / usul: strip `-` / `- :` prefixes.
   detail,
 }
 
@@ -63,9 +63,12 @@ class HadithParser {
 
   /// Extract usul hadith URL from DOM element.
   ///
-  /// Looks for a link ending with `?osoul=1` which indicates usul/sources.
+  /// Looks for `/h/{id}?osoul=1`, or the older `/h/{id}/osoul` that some pages
+  /// still link to.
   static String? getUsulHadithUrl(dom.Element element) {
-    final anchor = element.querySelector('a[href\$="?osoul=1"]');
+    final anchor = element.querySelector(
+      'a[href\$="?osoul=1"], a[href\$="/osoul"]',
+    );
     return anchor?.attributes['href'];
   }
 

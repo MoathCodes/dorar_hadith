@@ -3,7 +3,10 @@ import 'dart:convert';
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
 
+import '../constants/hadith_degree.dart';
+import '../constants/hadith_type_filter.dart';
 import 'identifiers.dart';
+import 'reference_item.dart';
 import 'result_details.dart';
 part 'discovery.g.dart';
 
@@ -12,6 +15,7 @@ class ReferenceChoice extends Equatable {
   @override
   List<Object?> get props => [jsonEncode(toJson())];
   const ReferenceChoice({required this.id, required this.name});
+  ReferenceChoice.fromItem(ReferenceItem item) : id = item.id, name = item.name;
   final String id;
   final String name;
   factory ReferenceChoice.fromJson(Map<String, dynamic> json) =>
@@ -51,15 +55,22 @@ class ThematicCategory extends Equatable {
   Map<String, dynamic> toJson() => _$ThematicCategoryToJson(this);
 }
 
+/// Topic browsing with the filters its page offers. It has no text query.
 class CategoryBrowseParams {
   const CategoryBrowseParams({
     required this.categoryId,
+    this.types = const {},
+    this.degrees = const [],
+    this.sort,
     this.page = 1,
     this.specialist = false,
     this.removeHtml = true,
     this.parsePolicy = ParsePolicy.strict,
   });
   final CategoryId categoryId;
+  final Set<HadithTypeFilter> types;
+  final List<HadithDegree> degrees;
+  final HadithSort? sort;
   final int page;
   final bool specialist;
   final bool removeHtml;

@@ -2,10 +2,17 @@
 
 ## Contents
 
+- [0.8.0 (2026-12-27)](#080-2026-12-27)
 - [0.7.0 (2026-10-08)](#070-2026-10-08)
 - [0.6.1 (2026-10-06)](#061-2026-10-06)
 - [0.6.0 (2026-10-06)](#060-2026-10-06)
 - [0.5.0](#050)
+
+## 0.8.0 (2026-12-27)
+
+- Depend on core `^0.8.0`. Its [migration guide](https://github.com/MoathCodes/dorar_hadith/blob/main/doc/MIGRATION_0_8_0.md) lists what can break.
+- A damaged cache no longer blocks requests. The adapter leaves the file in place, uses `dorar_hadith_1_cache.db` beside it, and opens the cache outside the UI isolate.
+- Replace a damaged copy of the managed narrator snapshot instead of failing until the user deletes the file.
 
 ## 0.7.0 (2026-10-08)
 

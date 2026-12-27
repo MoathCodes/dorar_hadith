@@ -12,7 +12,7 @@ dependency_overrides:
     path: ..
 ```
 
-Run `flutter pub get`, `flutter test`, and `flutter run -d linux`. Distributable manifests use hosted `^0.6.0` dependencies; local path wiring is excluded from publication.
+Run `flutter pub get`, `flutter test`, and `flutter run -d linux`. Distributable manifests use the hosted packages, `dorar_hadith: ^0.8.0` and `dorar_hadith_flutter: ^0.8.0`; local path wiring is excluded from publication.
 
 ## Contents
 
@@ -30,6 +30,6 @@ Download `sqlite3.wasm` from the matching [sqlite3.dart release](https://github.
 
 Run `flutter build web` or `flutter run -d chrome`. Serve the build with the worker and Wasm at the application base. Offline reference assets are bundled automatically. Dorar requests can be blocked by CORS depending on deployment; do not mistake that transport failure for a successful empty result.
 
-The repository includes Linux/web build validation. Additional platform coverage is listed in the core [release guide](https://github.com/MoathCodes/dorar_hadith/blob/main/doc/RELEASE_0_6_0.md).
+The repository includes Linux/web build validation. Additional platform coverage is listed in the core [release guide](https://github.com/MoathCodes/dorar_hadith/blob/main/doc/RELEASE.md).
 
 For a repeatable offline browser/cache check, compile the core's `tool/browser_smoke.dart` beside these web assets. Supply `window.dorarSmokeComplete(value)` in an HTML host to receive the JSON report. The harness writes only its own `dorar-browser-smoke-only` cache key, reports the prior value and checks narrator lookup/count. It never requests Dorar or clears browser storage. Use disposable served reference copies with a changed snapshot version/hash to verify upgrade identities; keep packaged source assets untouched.

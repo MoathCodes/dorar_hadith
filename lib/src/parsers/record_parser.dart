@@ -136,11 +136,12 @@ class RecordParser {
     narrator: record.rawi,
     scholar: record.mohdith,
     scholarId: record.mohdithId,
-    verdict: Verdict(raw: record.grade, tone: _citationGradeTone(record)),
+    verdict: Verdict(raw: record.grade, tone: gradeTone(record)),
     parsedLocator: ParsedLocator(raw: record.numberOrPage),
   );
 
-  static VerdictTone _citationGradeTone(DetailedHadith record) {
+  /// The highlight of the grade field alone, which may differ from the summary.
+  static VerdictTone gradeTone(DetailedHadith record) {
     if (record.rawMetadata.isEmpty) {
       return record.grade == record.hukm
           ? record.verdictTone

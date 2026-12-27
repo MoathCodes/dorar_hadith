@@ -47,9 +47,46 @@ abstract class DetailedHadith with _$DetailedHadith, HadithBase {
     SharhMetadata? sharhMetadata,
   }) = _DetailedHadith;
   factory DetailedHadith.fromJson(Map<String, dynamic> json) =>
-      _$DetailedHadithFromJson(json);
+      _withoutListingDash(_$DetailedHadithFromJson(json));
 
   const DetailedHadith._();
+
+  /// Reads a saved record whose structured content no longer opens.
+  ///
+  /// [DetailedHadith.fromJson] rejects a record when its document hash or shape
+  /// is wrong. This keeps only the plain fields, exactly as saved, so the reader
+  /// still gets the hadith and its rulings. It returns null when a required
+  /// field is missing. Keep the original JSON: this copy is incomplete.
+  static DetailedHadith? recoverFromJson(Map<String, dynamic> json) {
+    final fields = <String, dynamic>{
+      for (final name in const [
+        'hadith',
+        'rawi',
+        'mohdith',
+        'book',
+        'numberOrPage',
+        'grade',
+        'explainGrade',
+        'takhrij',
+        'hadithId',
+        'mohdithId',
+        'bookId',
+        'verdictTone',
+      ])
+        if (json[name] case final String value) name: value,
+    };
+    const required = [
+      'hadith',
+      'rawi',
+      'mohdith',
+      'book',
+      'numberOrPage',
+      'grade',
+    ];
+    return required.every(fields.containsKey)
+        ? DetailedHadith.fromJson(fields)
+        : null;
+  }
 
   @override
   String get hukm => (explainGrade != null && explainGrade!.trim().isNotEmpty)
@@ -108,6 +145,15 @@ abstract class Hadith with _$Hadith, HadithBase {
   factory Hadith.fromJson(Map<String, dynamic> json) => _$HadithFromJson(json);
 
   const Hadith._();
+}
+
+/// Records saved before 0.8.0 kept the dash that topic listings print first.
+DetailedHadith _withoutListingDash(DetailedHadith record) {
+  final uri = record.provenance?.sourceUri ?? record.content?.sourceUri;
+  if (uri?.path.startsWith('/hadith-category/cat/') != true) return record;
+  return record.copyWith(
+    hadith: record.hadith.replaceFirst(RegExp(r'^\s*-\s+'), ''),
+  );
 }
 
 mixin HadithBase {

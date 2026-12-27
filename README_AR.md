@@ -4,7 +4,7 @@
 
 حزمة Dart للبحث في أحاديث الدرر السنية وقراءة الشروح والروايات المرتبطة والتصنيفات الموضوعية وخيارات المراجع المحلية. تعمل الحزمة الأساسية دون Flutter، وتستخدم تطبيقات Flutter حزمة `dorar_hadith_flutter`.
 
-يتطلب الإصدار 0.7.0 نسخة Dart 3.13.0 أو أحدث. وتتطلب حزمة Flutter نسخة Flutter 3.47.5 أو أحدث. اقرأ دليل الانتقال قبل الترقية من 0.5.x.
+يتطلب الإصدار 0.8.0 نسخة Dart 3.13.0 أو أحدث. وتتطلب حزمة Flutter نسخة Flutter 3.47.5 أو أحدث. اقرأ [دليل الانتقال](doc/MIGRATION_0_8_0.md) قبل الترقية من 0.7.0.
 
 ## المحتويات
 
@@ -15,7 +15,11 @@
 - [لون الحكم](#لون-الحكم)
 - [نص الشرح وتنسيقه الآمن](#نص-الشرح-وتنسيقه-الآمن)
 - [نسبة الكلام إلى قائله](#نسبة-الكلام-إلى-قائله)
+- [لشاشات تطبيقك](#لشاشات-تطبيقك)
 - [التصنيفات الموضوعية](#التصنيفات-الموضوعية)
+- [أحاديث منتشرة لا تصح](#أحاديث-منتشرة-لا-تصح)
+- [مصادر الدرر](#مصادر-الدرر)
+- [واجهة الدرر الرسمية](#واجهة-الدرر-الرسمية)
 - [المراجع المحلية وترقيتها](#المراجع-المحلية-وترقيتها)
 - [الإعداد في المتصفح](#الإعداد-في-المتصفح)
 - [الذاكرة المؤقتة والأخطاء](#الذاكرة-المؤقتة-والأخطاء)
@@ -189,6 +193,32 @@ final tokens = documentRenderTokens(document, reviewedAttributions: [reviewed]);
 
 يتحقق المحلل من بصمة النص ورابط المصدر والدليل وبيانات المراجع ونطاق النص. ويرفض البصمات القديمة والنطاقات خارج النص أو التي تقسم زوجًا بديلًا في UTF-16، ونقص دليل المراجعة، والتعارض بين نسب مؤكدة. لا تنتج الإشارات التخمينّية تنسيقًا ينسب الكلام إلى متكلم مؤكد. وتبقى صحة النسبة نفسها مسؤولية عملية المراجعة.
 
+## لشاشات تطبيقك
+
+تجيب هذه الأدوات عن أسئلة تتكرر في كل شاشة حديث. تقرأ ما قدمه الموقع ولا تخمّن شيئًا.
+
+```dart
+for (final ruling in hadith.rulings) {
+  print('${ruling.text} ${ruling.tone.name}');
+}
+final marks = findArabicMatches(hadith.hadith, 'الاعمال');
+final saved = bookmarks.contains(hadith.recordKey);
+final page = hadith.webUri; // https://dorar.net/h/{id}
+
+for (final paragraph in documentParagraphs(explanation.document!)) {
+  for (final token in paragraph.tokens) {
+    print('${token.text} ${token.link} ${token.glossary?.definition}');
+  }
+}
+```
+
+- يحذف `rulings` الأحكام الغائبة والمكررة. ولكل حكم لونه.
+- يتجاهل `findArabicMatches` التشكيل واختلاف رسم الحرف. وتشير نطاقاته إلى مواضع في النص الأصلي.
+- يساوي `recordKey` معرف الدرر، أو بصمة لحقول المصدر في نتائج البحث السريع لأنها بلا معرفات. ويقبل `matchesRecordKey` المفاتيح المبنية بالطريقة القديمة أيضًا.
+- يعيد `hasSourceValue` القيمة false للعلامة `-` التي يضعها الموقع في الحقول المجهولة.
+- يوضح `explanationId` و`offersUsul` ما يمكن فتحه بعد ذلك، في السجلات المحفوظة الجديدة والقديمة.
+- يعيد `client.hadith.getCopyText(id)` نص زر النسخ في الموقع.
+
 ## التصنيفات الموضوعية
 
 ```dart
@@ -201,7 +231,64 @@ final page = await client.categories.browse(CategoryBrowseParams(
 ));
 ```
 
+للتصنيف مرشحات صفحته نفسها:
+
+```dart
+final weak = await client.categories.browse(CategoryBrowseParams(
+  categoryId: CategoryId(matches.data.first.id),
+  degrees: [HadithDegree.weakHadith],
+  types: {HadithTypeFilter.qudsi},
+  sort: HadithSort.degree,
+));
+```
+
 تحتفظ محددات التصنيفات العليا بقيمها الأصلية كاملة، بما فيها المسافات المؤثرة في نهاية القيمة. معرفات التصنيفات الفرعية نصوص لا نفترض بنية داخلية لها. تعرض هذه الطرق التصنيفات التي رصدناها، ولا تدّعي إعادة بناء شجرة كاملة لها.
+
+## أحاديث منتشرة لا تصح
+
+يراجع موقع الدرر أقوالًا يتداولها الناس على أنها أحاديث. اعرض الحكم مع النص دائمًا.
+
+```dart
+final page = await client.inauthentic.browse(page: 1);
+for (final entry in page.data) {
+  print('${entry.text}\n${entry.ruling}');
+}
+final instead = await client.inauthentic.getAlternatives('4');
+print(instead.data.hadiths.first.hadith);
+```
+
+لهذه المواد معرفات خاصة بها. أما البديل الصحيح فهو سجل حديث عادي.
+
+## مصادر الدرر
+
+```dart
+final editions = await client.catalogue.getHadithEditions();
+final sources = await client.catalogue.getExplanationSources();
+final scholars = await client.catalogue.getScholarBiographies();
+```
+
+تضم القائمة الأولى الطبعات التي تشير إليها أرقام الصفحات. يجلب كل استدعاء قائمة كاملة يصل حجمها إلى 1.4 ميغابايت، ويحفظها 30 يومًا.
+
+## واجهة الدرر الرسمية
+
+كل ما سبق يقرأ الموقع العام، وقد يرفض الموقع الطلبات الآلية. ولدى الدرر [واجهة رسمية](https://dorar.net/api-services/hadith) لمن توافق عليهم. [اطلب رمز الدخول](https://dorar.net/api-services/request)، وتراجع الدرر كل طلب.
+
+```dart
+// On your server. The token never goes into an app.
+final server = DorarOfficialApi(token: Platform.environment['DORAR_TOKEN']!);
+
+// In your app. Your server adds the token and passes the answer on.
+final api = DorarOfficialApi.throughServer(Uri.parse('https://example.com/dorar'));
+final results = await api.search(const OfficialSearchParams(query: 'النية'));
+final hadith = await api.getById(
+  results.first.id,
+  include: {OfficialInclude.sharh, OfficialInclude.osoul},
+);
+```
+
+تشترط [أحكام الاستخدام](https://dorar.net/api-services/terms) إبقاء الرمز في الخادم، وعرض الحكم مع كل حديث، وذكر الدرر السنية، ووضع رابط `hadith.url`. وحدّها 60 طلبًا في الدقيقة لكل حساب، والحفظ المؤقت 48 ساعة، لذلك لا تحفظ هذه الفئة شيئًا. ويعيد `toDetailedHadith()` النوع نفسه الذي يعيده البحث في الموقع.
+
+اختُبرت هذه الفئة على أمثلة التوثيق. ولم يشغّلها أحد برمز حقيقي بعد.
 
 ## المراجع المحلية وترقيتها
 
@@ -242,10 +329,10 @@ final client = DorarClient(
 
 القيم الافتراضية هي 100 إدخال في الذاكرة و750 صفًا في SQLite وصلاحية سبعة أيام. تستخدم تفاصيل الشروح والمحدثين صلاحية 30 يومًا.
 
-يحدد `DorarSubrequestException` فشل جلب شرح مرتبط، ويحفظ `DorarException` الأصلي في `cause`. وتحتفظ أخطاء الشبكة والمهلة وحد الطلبات والتحقق وعدم العثور والتحليل بأنواعها. استدعِ `dispose()` عند الانتهاء، أو استخدم `DorarClient.use` لإغلاق العملاء وقواعد البيانات تلقائيًا.
+يعني `DorarAccessDeniedException` أن الدرر رفضت الطلب (401 أو 403). الاتصال سليم، ونادرًا ما تفيد إعادة المحاولة. يحدد `DorarSubrequestException` فشل جلب شرح مرتبط، ويحفظ `DorarException` الأصلي في `cause`. وتحتفظ أخطاء الشبكة والمهلة وحد الطلبات والتحقق وعدم العثور والتحليل بأنواعها. استدعِ `dispose()` عند الانتهاء، أو استخدم `DorarClient.use` لإغلاق العملاء وقواعد البيانات تلقائيًا.
 
 ## التطوير والنشر
 
 استخدم FVM لتشغيل أوامر Dart وFlutter في المستودع. تستخدم الاختبارات المعتادة استجابات محفوظة وتعمل دون شبكة. جمع لقطات المصدر وتحديث المراجع عمليتان صريحتان أثناء التطوير. وتُستبعد بيانات الاختبارات والأدوات من ملفات النشر في pub.
 
-اقرأ [دليل الانتقال](doc/MIGRATION_0_6_0.md) عند الترقية من 0.5.x، و[دليل النشر](doc/RELEASE_0_6_0.md) عند تجهيز رفع الحزمة. يربط [سجل التنفيذ](https://github.com/MoathCodes/dorar_hadith/blob/main/docs/DORAR_0_6_0_IMPLEMENTATION_STATUS.md) التدقيق بالاختبارات ونتائج المنصات. ويبقى تحديث تطبيق Tawaq مهمة مستقلة.
+اقرأ دليل الانتقال عند الترقية: [من 0.7.0](doc/MIGRATION_0_8_0.md) أو [من 0.5.x](doc/MIGRATION_0_6_0.md). ويشرح [دليل النشر](doc/RELEASE.md) تجهيز رفع الحزمة. ويعرض [جدول التغطية](https://github.com/MoathCodes/dorar_hadith/blob/main/docs/DORAR_COVERAGE.md) كل ميزة حديثية في موقع الدرر، والاختبار الذي يثبت كل ميزة مدعومة.

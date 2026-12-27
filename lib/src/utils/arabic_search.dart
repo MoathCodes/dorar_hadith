@@ -6,6 +6,8 @@
 /// - Enable fuzzy matching for user queries
 library;
 
+import '../models/source_content.dart';
+
 /// Check if a text contains a query using fuzzy Arabic matching.
 ///
 /// Both [text] and [query] are normalized before comparison,
@@ -38,28 +40,87 @@ bool fuzzyMatch(String text, String query) {
 /// normalizeArabicSearch('إبراهيم'); // Returns: 'ابراهيم'
 /// ```
 String normalizeArabicSearch(String text) {
-  var normalized = text
-      .replaceAll(RegExp(r'[\u064B-\u065F\u0670\u06D6-\u06ED]'), '')
-      .replaceAll('ـ', '')
-      .replaceAll(
-        RegExp(r'[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]'),
-        '',
-      );
+  final normalized = StringBuffer();
+  for (final rune in text.runes) {
+    final folded = _foldRune(rune);
+    if (folded != null) normalized.writeCharCode(folded);
+  }
+  return normalized.toString();
+}
 
-  // Normalize Alef variations
-  normalized = normalized
-      .replaceAll('أ', 'ا') // Alef with Hamza above
-      .replaceAll('إ', 'ا') // Alef with Hamza below
-      .replaceAll('آ', 'ا') // Alef with Madda
-      .replaceAll('ٱ', 'ا'); // Alef Wasla
+/// The search form of one character, or null when search ignores it.
+int? _foldRune(int rune) => switch (rune) {
+  // Harakat, superscript alef and Quranic marks.
+  >= 0x064B && <= 0x065F || 0x0670 || >= 0x06D6 && <= 0x06ED => null,
+  // Tatweel.
+  0x0640 => null,
+  // Direction marks.
+  0x061C ||
+  0x200E ||
+  0x200F ||
+  >= 0x202A && <= 0x202E ||
+  >= 0x2066 && <= 0x2069 => null,
+  // أ إ آ ٱ → ا
+  0x0623 || 0x0625 || 0x0622 || 0x0671 => 0x0627,
+  // ى → ي
+  0x0649 => 0x064A,
+  // ة → ه
+  0x0629 => 0x0647,
+  _ => rune,
+};
 
-  // Normalize Ya
-  normalized = normalized.replaceAll('ى', 'ي'); // Alef Maksura → Ya
+/// Finds where [query] appears in [text], as ranges in the original [text].
+///
+/// Matching ignores what [normalizeArabicSearch] ignores, plus letter case and
+/// the width of spaces and line breaks. The ranges cover the original
+/// characters with their diacritics, so a highlight needs no edited copy of the
+/// text. The query is matched as one phrase.
+///
+/// Example:
+/// ```dart
+/// final ranges = findArabicMatches('إِنَّمَا الأعْمَالُ', 'الاعمال');
+/// print(ranges.single.extract('إِنَّمَا الأعْمَالُ')); // الأعْمَالُ
+/// ```
+List<TextRange> findArabicMatches(String text, String query) {
+  final needle = _searchForm(query.trim()).text;
+  if (needle.isEmpty) return const [];
+  final (text: haystack, :starts) = _searchForm(text);
+  final matches = <TextRange>[];
+  var from = 0;
+  while (true) {
+    final found = haystack.indexOf(needle, from);
+    if (found < 0) return List.unmodifiable(matches);
+    from = found + needle.length;
+    matches.add(
+      TextRange(
+        starts[found],
+        from < starts.length ? starts[from] : text.length,
+      ),
+    );
+  }
+}
 
-  // Normalize Ta Marbuta
-  normalized = normalized.replaceAll('ة', 'ه'); // Ta Marbuta → Ha
-
-  return normalized;
+/// The searchable form of [text], with the original offset of each code unit.
+({String text, List<int> starts}) _searchForm(String text) {
+  final normalized = StringBuffer();
+  final starts = <int>[];
+  var offset = 0;
+  var afterSpace = false;
+  for (final rune in text.runes) {
+    final original = String.fromCharCode(rune);
+    final isSpace = original.trim().isEmpty;
+    if (!isSpace || !afterSpace) {
+      final folded = isSpace ? 0x20 : _foldRune(rune);
+      if (folded != null) {
+        final written = String.fromCharCode(folded).toLowerCase();
+        normalized.write(written);
+        starts.addAll(List.filled(written.length, offset));
+        afterSpace = isSpace;
+      }
+    }
+    offset += original.length;
+  }
+  return (text: normalized.toString(), starts: starts);
 }
 
 /// Calculate a simple similarity score between two Arabic strings.
