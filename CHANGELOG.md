@@ -46,6 +46,7 @@ Read the [migration guide](doc/MIGRATION_0_8_0.md). An exhaustive `switch` over 
 ### Fixed
 
 - Hadiths in a topic no longer start with the dash of the list. Records saved with it lose it when read.
+- `SharhSnippet.text` no longer keeps the result number and the blank lines around the excerpt. `document` still has them.
 - Links to a record's sources are recognized in both forms the site uses.
 - A full cache no longer loads every saved response to remove the oldest one.
 - A cache that cannot be read or cleaned no longer blocks requests.

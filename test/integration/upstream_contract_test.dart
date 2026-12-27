@@ -257,6 +257,14 @@ void main() {
       ).searchText(const SharhTextSearchParams(value: 'الصلاة'));
       expect(result.data.length, 15);
       expect(result.data.first.id, '30218');
+      for (final (i, snippet) in result.data.indexed) {
+        final source = snippet.document.plainText;
+        final number = RegExp(r'^\s*(\d+)\s+-\s*').firstMatch(source)!;
+        expect(number[1], '${i + 1}');
+        // Only the number and the outer blank space are gone.
+        expect(snippet.text, source.substring(number.end).trim());
+        expect(SharhSnippet.fromJson(snippet.toJson()).text, snippet.text);
+      }
     });
     test(
       'plain, html and structured explanation requests share correct raw cache',
