@@ -37,7 +37,7 @@ Code that catches `DorarNetworkException` no longer catches a refusal.
 ## Saved data
 
 - JSON saved by any earlier version opens. New fields are optional.
-- A topic record saved by 0.7.0 loses only its leading dash when it is read. Nothing else in the text changes.
+- A topic record saved by 0.7.0 loses only its leading dash when it is read. Nothing else in the text changes. A record saved with `removeHtml: false` keeps its source HTML, dash included.
 - When `DetailedHadith.fromJson` rejects a damaged record, `DetailedHadith.recoverFromJson` returns its plain fields as they were saved.
 - Bookmarks keyed by book, number, narrator and `hashCode` are found with `hadith.matchesRecordKey(oldKey)`. Save `hadith.recordKey` from now on.
 - The cache keeps its format and its file.

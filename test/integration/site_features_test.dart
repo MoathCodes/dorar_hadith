@@ -222,6 +222,17 @@ void main() {
         fresh,
       );
     });
+
+    test('a topic saved as source HTML stays as it was', () async {
+      serve('topic');
+      final page = await service.browse(
+        CategoryBrowseParams(categoryId: id, removeHtml: false),
+      );
+      for (final raw in page.data) {
+        expect(raw.hadith, matches(RegExp(r'^\s*-')));
+        expect(DetailedHadith.fromJson(raw.toJson()).hadith, raw.hadith);
+      }
+    });
   });
 
   test('copy text is what the copy button gives', () async {

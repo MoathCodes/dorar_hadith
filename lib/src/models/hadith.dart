@@ -151,6 +151,8 @@ abstract class Hadith with _$Hadith, HadithBase {
 DetailedHadith _withoutListingDash(DetailedHadith record) {
   final uri = record.provenance?.sourceUri ?? record.content?.sourceUri;
   if (uri?.path.startsWith('/hadith-category/cat/') != true) return record;
+  // With `removeHtml: false` the app asked for the source as it is.
+  if (record.hadith == record.content?.sourceHtml) return record;
   return record.copyWith(
     hadith: record.hadith.replaceFirst(RegExp(r'^\s*-\s+'), ''),
   );
