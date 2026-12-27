@@ -2,9 +2,15 @@
 
 ## Contents
 
+- [0.7.0 (2026-10-08)](#070-2026-10-08)
 - [0.6.1 (2026-10-06)](#061-2026-10-06)
 - [0.6.0 (2026-10-06)](#060-2026-10-06)
 - [0.5.0](#050)
+
+## 0.7.0 (2026-10-08)
+
+- Depend on core `^0.7.0`, including the three-value verdict tone API.
+- Add matching English and Arabic card-color examples with explicit core imports. Tone parsing remains in the core package.
 
 ## 0.6.1 (2026-10-06)
 

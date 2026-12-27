@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:dorar_hadith/src/database/cache_database.dart';
 import 'package:dorar_hadith/src/models/cache_entry.dart';
 import 'package:drift/drift.dart';
@@ -19,6 +17,11 @@ class CacheService implements CacheStore {
   final int maxSqliteRows;
   final InMemoryCacheManager _cacheManager;
   var _writesSinceMaintenance = 0;
+  bool _disposed = false;
+
+  void _ensureOpen() {
+    if (_disposed) throw StateError('Cache service has been disposed');
+  }
 
   CacheService({
     required this.database,
@@ -28,10 +31,7 @@ class CacheService implements CacheStore {
     InMemoryCacheManager? cacheManager,
   }) : _cacheManager =
            cacheManager ??
-           InMemoryCacheManager(defaultTtl: defaultTtl, maxSize: maxCacheSize) {
-    // A damaged cache is a miss for every caller, not an uncaught error here.
-    database.clearExpiredCache().ignore();
-  }
+           InMemoryCacheManager(defaultTtl: defaultTtl, maxSize: maxCacheSize);
 
   String _scopedKey(String key) => 'v$formatVersion:$key';
 
@@ -45,11 +45,14 @@ class CacheService implements CacheStore {
 
   @override
   Future<void> clear() async {
+    _ensureOpen();
     _cacheManager.clear();
     await database.clear();
   }
 
   Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
     _cacheManager.clear();
     try {
       await database.close();
@@ -60,52 +63,53 @@ class CacheService implements CacheStore {
   }
 
   @override
-  Future<CacheEntry?> get(String key) {
+  Future<CacheEntry?> get(String key) async {
+    _ensureOpen();
     final scoped = _scopedKey(key);
     final memoryEntry = _cacheManager.get(scoped);
     if (memoryEntry != null) {
-      return Future.value(
-        CacheEntry(
-          key: key,
-          body: memoryEntry.body,
-          header: memoryEntry.header,
-          createdAt: memoryEntry.createdAt,
-          expiresAt: memoryEntry.expiresAt,
-        ),
+      return CacheEntry(
+        key: key,
+        body: memoryEntry.body,
+        header: memoryEntry.header,
+        createdAt: memoryEntry.createdAt,
+        expiresAt: memoryEntry.expiresAt,
       );
     }
 
-    final dbEntryFuture = database.getCacheEntry(scoped);
-    return dbEntryFuture.then((dbEntry) {
-      if (dbEntry == null) return null;
-      if (dbEntry.expiredAt.isBefore(DateTime.now())) {
+    final dbEntry = await database.getCacheEntry(scoped);
+    if (dbEntry == null) return null;
+    if (dbEntry.expiredAt.isBefore(DateTime.now())) {
+      try {
+        await database.deleteCacheEntry(scoped);
+      } on Object {
         // A read-only cache must not turn an old answer into an error.
-        database.deleteCacheEntry(scoped).ignore();
-        return null;
       }
-      final entry = CacheEntry(
-        key: key,
-        body: dbEntry.body,
-        header: dbEntry.header,
-        createdAt: dbEntry.createdAt,
-        expiresAt: dbEntry.expiredAt,
-      );
-      _cacheManager.set(_withScopedKey(entry));
-      return entry;
-    });
+      return null;
+    }
+    final entry = CacheEntry(
+      key: key,
+      body: dbEntry.body,
+      header: dbEntry.header,
+      createdAt: dbEntry.createdAt,
+      expiresAt: dbEntry.expiredAt,
+    );
+    _cacheManager.set(_withScopedKey(entry));
+    return entry;
   }
 
   @override
-  Future<void> remove(String key) {
+  Future<void> remove(String key) async {
+    _ensureOpen();
     final scoped = _scopedKey(key);
     _cacheManager.remove(scoped);
-    return database.deleteCacheEntry(scoped);
+    await database.deleteCacheEntry(scoped);
   }
 
   @override
   Future<void> set(CacheEntry entry) async {
+    _ensureOpen();
     final scoped = _withScopedKey(entry);
-    _cacheManager.set(scoped);
     final dbEntry = CacheTableCompanion(
       key: Value(scoped.key),
       body: Value(scoped.body),
@@ -114,6 +118,7 @@ class CacheService implements CacheStore {
       expiredAt: Value(scoped.expiresAt),
     );
     await database.insertOrUpdateCacheEntry(dbEntry);
+    _cacheManager.set(scoped);
     await _enforceSqliteRowCap(excludeKey: scoped.key);
     _writesSinceMaintenance++;
     if (_writesSinceMaintenance >= _maintenanceInterval) {
@@ -245,10 +250,10 @@ class InMemoryCacheManager {
     }
 
     // Not in cache, call factory
-    final value = await factory();
+    final value = _withTtl(await factory(), ttl);
 
     // Cache the result
-    set(value, ttl: ttl);
+    set(value);
 
     return value;
   }
@@ -266,10 +271,10 @@ class InMemoryCacheManager {
     }
 
     // Not in cache, call factory
-    final value = factory();
+    final value = _withTtl(factory(), ttl);
 
     // Cache the result
-    set(value, ttl: ttl);
+    set(value);
 
     return value;
   }
@@ -323,8 +328,11 @@ class InMemoryCacheManager {
       _removeOldest();
     }
 
-    _cache[value.key] = value;
+    _cache[value.key] = _withTtl(value, ttl);
   }
+
+  CacheEntry _withTtl(CacheEntry value, Duration? ttl) =>
+      ttl == null ? value : value.copyWith(expiresAt: DateTime.now().add(ttl));
 
   /// Removes the oldest cache entry.
   void _removeOldest() {

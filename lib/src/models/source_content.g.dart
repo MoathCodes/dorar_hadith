@@ -229,6 +229,13 @@ Verdict _$VerdictFromJson(Map<String, dynamic> json) => Verdict(
   classification: json['classification'] as String?,
   scope: json['scope'] as String?,
   evidence: json['evidence'] as String?,
+  tone:
+      $enumDecodeNullable(
+        _$VerdictToneEnumMap,
+        json['tone'],
+        unknownValue: VerdictTone.unmarked,
+      ) ??
+      VerdictTone.unmarked,
 );
 
 Map<String, dynamic> _$VerdictToJson(Verdict instance) => <String, dynamic>{
@@ -236,6 +243,13 @@ Map<String, dynamic> _$VerdictToJson(Verdict instance) => <String, dynamic>{
   'classification': instance.classification,
   'scope': instance.scope,
   'evidence': instance.evidence,
+  'tone': _$VerdictToneEnumMap[instance.tone]!,
+};
+
+const _$VerdictToneEnumMap = {
+  VerdictTone.positive: 'positive',
+  VerdictTone.negative: 'negative',
+  VerdictTone.unmarked: 'unmarked',
 };
 
 ParsedLocator _$ParsedLocatorFromJson(Map<String, dynamic> json) =>

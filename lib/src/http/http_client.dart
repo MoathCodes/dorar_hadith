@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart' show parseHttpDate;
 
 import '../utils/exceptions.dart';
 import '../utils/validators.dart';
@@ -127,9 +128,7 @@ class DorarHttpClient {
         } else if (response.statusCode == 429) {
           // Rate limit - extract reset time if available
           final retryAfter = response.headers['retry-after'];
-          final resetAt = retryAfter != null
-              ? DateTime.now().add(Duration(seconds: int.parse(retryAfter)))
-              : DateTime.now().add(const Duration(hours: 1));
+          final resetAt = _retryResetAt(retryAfter);
 
           throw DorarRateLimitException('Too many requests', resetAt: resetAt);
         } else if (response.statusCode >= 500) {
@@ -204,6 +203,23 @@ class DorarHttpClient {
     Duration? customTimeout,
   }) async {
     return get(url, headers: headers, customTimeout: customTimeout);
+  }
+
+  DateTime _retryResetAt(String? value) {
+    final now = DateTime.now().toUtc();
+    final fallback = now.add(const Duration(hours: 1));
+    if (value == null) return fallback;
+    final seconds = int.tryParse(value.trim());
+    if (seconds != null) {
+      if (seconds < 0) return fallback;
+      final reset = now.add(Duration(seconds: seconds));
+      return reset.isBefore(now) ? fallback : reset;
+    }
+    try {
+      return parseHttpDate(value.trim());
+    } on FormatException {
+      return fallback;
+    }
   }
 
   /// Wait before retrying with exponential backoff

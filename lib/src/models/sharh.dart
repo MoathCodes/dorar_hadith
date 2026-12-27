@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../constants/verdict_tone.dart';
 import 'hadith.dart';
 import 'source_content.dart';
 import 'result_details.dart';
@@ -57,4 +58,7 @@ abstract class Sharh with _$Sharh {
 
   /// Unified verdict accessor for Sharh (maps to hadith grade).
   String get verdict => hadith.grade;
+
+  /// The header hadith's judgment highlight.
+  VerdictTone get verdictTone => hadith.verdictTone;
 }

@@ -3,6 +3,7 @@
 ## Contents
 
 - [Unreleased](#unreleased)
+- [0.7.0 (2026-10-08)](#070-2026-10-08)
 - [0.6.1 (2026-10-06)](#061-2026-10-06)
 - [0.6.0 (2026-10-06)](#060-2026-10-06)
 - [0.5.0](#050)
@@ -21,6 +22,17 @@
   the UI isolate.
 - The Flutter adapter replaces a damaged copy of its managed narrator snapshot
   instead of failing until the user deletes the file.
+
+## 0.7.0 (2026-10-08)
+
+- Add `VerdictTone.positive`, `negative` and `unmarked` from observed source judgment highlights, with no inference from wording or search filters.
+- Expose `verdictTone` on hadiths, Sharh headers and citations, plus `Verdict.tone`. Keep embedded and related judgments independent.
+- Preserve tones in JSON and historical-model conversion; missing, null and unknown saved values default to `unmarked`.
+- Keep grade strings, search-filter IDs, source documents and cache format unchanged. Add matching English and Arabic usage examples.
+- Preserve complete metadata values in category and sibling-label layouts, including split judgments and their source highlights. Reject malformed CSS color values.
+- Make cache maintenance errors awaitable, honor explicit memory-cache TTLs, and reject operations after disposal.
+- Publish offline reference maps only after complete decoding. Refresh from the shipped snapshot so historical IDs and names survive later captures.
+- Accept HTTP-date and numeric `Retry-After` headers while preserving rate-limit errors. Select the browser asset loader for WebAssembly.
 
 ## 0.6.1 (2026-10-06)
 

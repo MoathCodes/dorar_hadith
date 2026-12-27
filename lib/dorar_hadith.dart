@@ -60,6 +60,7 @@ export 'src/client/dorar_client.dart';
 // Constants & Enums
 export 'src/constants/book_reference.dart';
 export 'src/constants/hadith_degree.dart';
+export 'src/constants/verdict_tone.dart';
 export 'src/constants/mohdith_reference.dart';
 export 'src/constants/rawi_reference.dart';
 export 'src/constants/search_method.dart';

@@ -1,0 +1,125 @@
+{
+  "researchDate": "2026-10-08",
+  "method": "Judgment fragments reconstructed from captured text and DOM attributes; expected tones manually reviewed.",
+  "cases": [
+    {
+      "recordId": "TIOJKxvm",
+      "url": "https://dorar.net/h/TIOJKxvm",
+      "raw": "[فيه] سليمان النخعي كذاب",
+      "labelHtml": "<strong class=\"px-2\" style=\"background-color: #FFB6C1;\">خلاصة حكم المحدث : <span class=\"\">[فيه] سليمان النخعي كذاب</span></strong>",
+      "expectedTone": "negative"
+    },
+    {
+      "recordId": "ZNIjDKCT",
+      "url": "https://dorar.net/h/ZNIjDKCT",
+      "raw": "موضوع",
+      "labelHtml": "<strong class=\"px-2\" style=\"background-color: #FFB6C1;\">خلاصة حكم المحدث : <span class=\"\">موضوع</span></strong>",
+      "expectedTone": "negative"
+    },
+    {
+      "recordId": "ixj5fNp2",
+      "url": "https://dorar.net/h/ixj5fNp2",
+      "raw": "حسن",
+      "labelHtml": "<strong class=\"px-2\" style=\"background-color: #e8f5e9;\">خلاصة حكم المحدث : <span class=\"\">حسن</span></strong>",
+      "expectedTone": "positive"
+    },
+    {
+      "recordId": "DOyuhuRn",
+      "url": "https://dorar.net/h/DOyuhuRn",
+      "raw": "موضوع",
+      "labelHtml": "<strong class=\"px-2\" style=\"background-color: #FFB6C1;\">خلاصة حكم المحدث : <span class=\"\">موضوع</span></strong>",
+      "expectedTone": "negative"
+    },
+    {
+      "recordId": "wcyAMgeR",
+      "url": "https://dorar.net/h/wcyAMgeR",
+      "raw": "صحيح",
+      "labelHtml": "<strong class=\"px-2\" style=\"background-color: #e8f5e9;\">خلاصة حكم المحدث : <span class=\"\">صحيح</span></strong>",
+      "expectedTone": "positive"
+    },
+    {
+      "recordId": "6y6pYWK6",
+      "url": "https://dorar.net/h/6y6pYWK6",
+      "raw": "ضعيف",
+      "labelHtml": "<strong class=\"px-2\" style=\"background-color: #FFB6C1;\">خلاصة حكم المحدث : <span class=\"\">ضعيف</span></strong>",
+      "expectedTone": "negative"
+    },
+    {
+      "recordId": "BRpyQaPP",
+      "url": "https://dorar.net/h/BRpyQaPP",
+      "raw": "ضعيف",
+      "labelHtml": "<strong class=\"px-2\" style=\"background-color: #FFB6C1;\">خلاصة حكم المحدث : <span class=\"\">ضعيف</span></strong>",
+      "expectedTone": "negative"
+    },
+    {
+      "recordId": "O7sx39P0",
+      "url": "https://dorar.net/h/O7sx39P0",
+      "raw": "موضوع",
+      "labelHtml": "<strong class=\"px-2\" style=\"background-color: #FFB6C1;\">خلاصة حكم المحدث : <span class=\"\">موضوع</span></strong>",
+      "expectedTone": "negative"
+    },
+    {
+      "recordId": "Q0jZhzCM",
+      "url": "https://dorar.net/h/Q0jZhzCM",
+      "raw": "موضوع",
+      "labelHtml": "<strong class=\"px-2\" style=\"background-color: #FFB6C1;\">خلاصة حكم المحدث : <span class=\"\">موضوع</span></strong>",
+      "expectedTone": "negative"
+    },
+    {
+      "recordId": "uWgwA59f",
+      "url": "https://dorar.net/h/uWgwA59f",
+      "raw": "صحيح",
+      "labelHtml": "<strong class=\"px-2\" style=\"background-color: #e8f5e9;\">خلاصة حكم المحدث : <span class=\"\">صحيح</span></strong>",
+      "expectedTone": "positive"
+    },
+    {
+      "recordId": "elN2gQSI",
+      "url": "https://dorar.net/h/elN2gQSI",
+      "raw": "صحيح",
+      "labelHtml": "<strong class=\"px-2\" style=\"background-color: #e8f5e9;\">خلاصة حكم المحدث : <span class=\"\">صحيح</span></strong>",
+      "expectedTone": "positive"
+    },
+    {
+      "recordId": "91TBCtNE",
+      "url": "https://dorar.net/h/91TBCtNE",
+      "raw": "حسن",
+      "labelHtml": "<strong class=\"px-2\">خلاصة حكم المحدث : <span class=\"primary-text-color \">حسن</span></strong>",
+      "expectedTone": "unmarked"
+    },
+    {
+      "recordId": "aVECIvkP",
+      "url": "https://dorar.net/h/aVECIvkP",
+      "raw": "حسن",
+      "labelHtml": "<strong class=\"px-2\" style=\"background-color: #e8f5e9;\">خلاصة حكم المحدث : <span class=\"\">حسن</span></strong>",
+      "expectedTone": "positive"
+    },
+    {
+      "recordId": "JgqV3mbL",
+      "url": "https://dorar.net/h/JgqV3mbL",
+      "raw": "حسن صحيح",
+      "labelHtml": "<strong class=\"px-2\" style=\"background-color: #e8f5e9;\">خلاصة حكم المحدث : <span class=\"\">حسن صحيح</span></strong>",
+      "expectedTone": "positive"
+    },
+    {
+      "recordId": "2nsK8kfB",
+      "url": "https://dorar.net/h/2nsK8kfB",
+      "raw": "حسن صحيح",
+      "labelHtml": "<strong class=\"px-2\" style=\"background-color: #e8f5e9;\">خلاصة حكم المحدث : <span class=\"\">حسن صحيح</span></strong>",
+      "expectedTone": "positive"
+    },
+    {
+      "recordId": "elg2UdGz",
+      "url": "https://dorar.net/h/elg2UdGz",
+      "raw": "حسن",
+      "labelHtml": "<strong class=\"px-2\">خلاصة حكم المحدث : <span class=\"primary-text-color \">حسن</span></strong>",
+      "expectedTone": "unmarked"
+    },
+    {
+      "recordId": "CR2Lyt38",
+      "url": "https://dorar.net/h/CR2Lyt38",
+      "raw": "حسن",
+      "labelHtml": "<strong class=\"px-2\">خلاصة حكم المحدث : <span class=\"primary-text-color \">حسن</span></strong>",
+      "expectedTone": "unmarked"
+    }
+  ]
+}

@@ -295,11 +295,18 @@ class HadithService {
           sourceUri: source.provenance.sourceUri,
           defaultKind: BlockKind.narration,
         );
+        final judgment = HadithParser.parseHadithInfo(article);
         return UsulSource(
           source: sourceNode.text.trim(),
           chain: chain.plainText.trim(),
           hadithText: removeHtml ? narration.plainText.trim() : clone.innerHtml,
-          citation: Citation(source: sourceNode.text.trim()),
+          citation: Citation(
+            source: sourceNode.text.trim(),
+            rawVerdict: judgment.grade.isEmpty ? null : judgment.grade,
+            verdict: judgment.grade.isEmpty
+                ? null
+                : Verdict(raw: judgment.grade, tone: judgment.gradeTone),
+          ),
           chainContent: chain,
           narrationContent: narration,
         );
@@ -373,6 +380,7 @@ class HadithService {
           book: metadata.book,
           numberOrPage: metadata.numberOrPage,
           grade: metadata.grade,
+          verdictTone: metadata.gradeTone,
         );
       },
       policy: params.parsePolicy,

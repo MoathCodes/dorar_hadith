@@ -15,6 +15,13 @@ _DetailedHadith _$DetailedHadithFromJson(
   book: json['book'] as String,
   numberOrPage: json['numberOrPage'] as String,
   grade: json['grade'] as String,
+  verdictTone:
+      $enumDecodeNullable(
+        _$VerdictToneEnumMap,
+        json['verdictTone'],
+        unknownValue: VerdictTone.unmarked,
+      ) ??
+      VerdictTone.unmarked,
   mohdithId: json['mohdithId'] as String?,
   bookId: json['bookId'] as String?,
   explainGrade: json['explainGrade'] as String?,
@@ -68,6 +75,7 @@ Map<String, dynamic> _$DetailedHadithToJson(_DetailedHadith instance) =>
       'book': instance.book,
       'numberOrPage': instance.numberOrPage,
       'grade': instance.grade,
+      'verdictTone': _$VerdictToneEnumMap[instance.verdictTone]!,
       'mohdithId': instance.mohdithId,
       'bookId': instance.bookId,
       'explainGrade': instance.explainGrade,
@@ -91,6 +99,12 @@ Map<String, dynamic> _$DetailedHadithToJson(_DetailedHadith instance) =>
       'sharhMetadata': instance.sharhMetadata?.toJson(),
     };
 
+const _$VerdictToneEnumMap = {
+  VerdictTone.positive: 'positive',
+  VerdictTone.negative: 'negative',
+  VerdictTone.unmarked: 'unmarked',
+};
+
 const _$AvailabilityEnumMap = {
   Availability.advertised: 'advertised',
   Availability.notAdvertised: 'notAdvertised',
@@ -105,6 +119,13 @@ _ExplainedHadith _$ExplainedHadithFromJson(Map<String, dynamic> json) =>
       book: json['book'] as String,
       numberOrPage: json['numberOrPage'] as String,
       grade: json['grade'] as String,
+      verdictTone:
+          $enumDecodeNullable(
+            _$VerdictToneEnumMap,
+            json['verdictTone'],
+            unknownValue: VerdictTone.unmarked,
+          ) ??
+          VerdictTone.unmarked,
       takhrij: json['takhrij'] as String?,
       hasSharhMetadata: json['hasSharhMetadata'] as bool? ?? false,
     );
@@ -117,6 +138,7 @@ Map<String, dynamic> _$ExplainedHadithToJson(_ExplainedHadith instance) =>
       'book': instance.book,
       'numberOrPage': instance.numberOrPage,
       'grade': instance.grade,
+      'verdictTone': _$VerdictToneEnumMap[instance.verdictTone]!,
       'takhrij': instance.takhrij,
       'hasSharhMetadata': instance.hasSharhMetadata,
     };
@@ -128,6 +150,13 @@ _Hadith _$HadithFromJson(Map<String, dynamic> json) => _Hadith(
   book: json['book'] as String,
   numberOrPage: json['numberOrPage'] as String,
   grade: json['grade'] as String,
+  verdictTone:
+      $enumDecodeNullable(
+        _$VerdictToneEnumMap,
+        json['verdictTone'],
+        unknownValue: VerdictTone.unmarked,
+      ) ??
+      VerdictTone.unmarked,
 );
 
 Map<String, dynamic> _$HadithToJson(_Hadith instance) => <String, dynamic>{
@@ -137,4 +166,5 @@ Map<String, dynamic> _$HadithToJson(_Hadith instance) => <String, dynamic>{
   'book': instance.book,
   'numberOrPage': instance.numberOrPage,
   'grade': instance.grade,
+  'verdictTone': _$VerdictToneEnumMap[instance.verdictTone]!,
 };
