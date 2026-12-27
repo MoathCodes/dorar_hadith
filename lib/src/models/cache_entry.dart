@@ -22,5 +22,5 @@ abstract class CacheEntry with _$CacheEntry {
 }
 
 extension CacheEntryX on CacheEntry {
-  bool get isExpired => DateTime.now().isAfter(expiresAt);
+  bool get isExpired => !DateTime.now().isBefore(expiresAt);
 }

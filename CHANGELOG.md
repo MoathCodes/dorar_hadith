@@ -49,6 +49,7 @@ Read the [migration guide](doc/MIGRATION_0_8_0.md). An exhaustive `switch` over 
 - Links to a record's sources are recognized in both forms the site uses.
 - A full cache no longer loads every saved response to remove the oldest one.
 - A cache that cannot be read or cleaned no longer blocks requests.
+- A cache entry expires at its expiry time, not just after it. On Windows an entry with no lifetime could still be returned.
 
 ## 0.7.0 (2026-10-08)
 

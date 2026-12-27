@@ -79,7 +79,7 @@ class CacheService implements CacheStore {
 
     final dbEntry = await database.getCacheEntry(scoped);
     if (dbEntry == null) return null;
-    if (dbEntry.expiredAt.isBefore(DateTime.now())) {
+    if (!dbEntry.expiredAt.isAfter(DateTime.now())) {
       try {
         await database.deleteCacheEntry(scoped);
       } on Object {
