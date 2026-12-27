@@ -286,7 +286,7 @@ final hadith = await api.getById(
 );
 ```
 
-Its [terms](https://dorar.net/api-services/terms) require you to keep the token on a server, show the ruling with every hadith, name الدرر السنية and link to `hadith.url`. They limit an account to 60 requests a minute and caching to 48 hours, so this class caches nothing. `toDetailedHadith()` gives the type that site search returns.
+Its [terms](https://dorar.net/api-services/terms) require you to keep the token on a server, show the ruling with every hadith, name الدرر السنية and link to `hadith.url`. They limit an account to 60 requests a minute and caching to 48 hours, so this class caches nothing. `toDetailedHadith()` gives the type that site search returns, for the same card. Read the explanation and the sources from `hadith.sharh` and `hadith.osoul`.
 
 This class is tested against the documented examples. Nobody has run it with a live token yet.
 

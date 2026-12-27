@@ -242,6 +242,9 @@ class DorarOfficialApi {
       );
     } on http.ClientException catch (error) {
       throw DorarNetworkException('Network error: ${error.message}');
+    } on Exception catch (error) {
+      // A failed secure connection is not a ClientException.
+      throw DorarNetworkException('Unexpected error: $error');
     }
     final body = utf8.decode(response.bodyBytes, allowMalformed: true);
     if (response.statusCode != 200) throw _failure(response, body, path);

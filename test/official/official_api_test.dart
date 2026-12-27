@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dorar_hadith/dorar_hadith.dart';
 import 'package:http/http.dart' as http;
@@ -155,6 +156,10 @@ void main() {
     expect(hadith.alternatives.single.id, 'KfeeOSRU');
     expect(hadith.sharh, isNull);
     expect(hadith.linkedSharh!.sharh, 'شرح الحديث');
+    final record = hadith.toDetailedHadith();
+    expect(record.offersUsul, isTrue);
+    expect(record.hasSimilarHadith, isTrue);
+    expect(record.hasAlternateHadithSahih, isTrue);
 
     await api.getById('zSMCONRI');
     expect(sent.url.hasQuery, isFalse);
@@ -226,6 +231,17 @@ void main() {
   test('a card without its ruling is an error', () async {
     answers({'data': card('a')..remove('grade')});
     await expectLater(api.getById('a'), throwsA(isA<DorarParseException>()));
+  });
+
+  test('a failed secure connection is a network error', () async {
+    final blocked = DorarOfficialApi(
+      token: 'secret',
+      client: MockClient((_) => throw const HandshakeException('refused')),
+    );
+    await expectLater(
+      blocked.getById('a'),
+      throwsA(isA<DorarNetworkException>()),
+    );
   });
 
   test('a slow answer times out', () async {

@@ -145,6 +145,9 @@ class OfficialHadith extends Equatable {
   ///
   /// The highlight tone stays unmarked: the API sends no colours, and this
   /// package does not work out a tone from [degree] or the wording.
+  ///
+  /// Read [sharh], [linkedSharh] and [osoul] from this object: `getById` sends
+  /// an explanation without the id that the other type needs.
   DetailedHadith toDetailedHadith() => DetailedHadith(
     hadith: plainText,
     rawi: narrator,
@@ -154,10 +157,13 @@ class OfficialHadith extends Equatable {
     grade: grade,
     takhrij: takhrij,
     hadithId: id,
-    hasSimilarHadith: includes.contains(OfficialInclude.similar),
-    hasAlternateHadithSahih: includes.contains(OfficialInclude.alternatives),
-    hasUsulHadith: includes.contains(OfficialInclude.osoul),
-    usulAvailability: includes.contains(OfficialInclude.osoul)
+    hasSimilarHadith:
+        similar.isNotEmpty || includes.contains(OfficialInclude.similar),
+    hasAlternateHadithSahih:
+        alternatives.isNotEmpty ||
+        includes.contains(OfficialInclude.alternatives),
+    hasUsulHadith: _hasOsoul,
+    usulAvailability: _hasOsoul
         ? Availability.advertised
         : Availability.unknown,
     hasSharhMetadata: _siteSharhId != null,
@@ -169,6 +175,9 @@ class OfficialHadith extends Equatable {
             sharh: sharh,
           ),
   );
+
+  bool get _hasOsoul =>
+      osoul.isNotEmpty || includes.contains(OfficialInclude.osoul);
 
   String? get _siteSharhId =>
       sharhId ??
