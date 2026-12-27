@@ -51,7 +51,7 @@ Future<void> main(List<String> args) async {
   final diffs = <String, dynamic>{};
   Future<void> choices(String name, String selector) async {
     final prior = (jsonDecode(
-      File('test/fixtures/reference_baseline/$name.json').readAsStringSync(),
+      File('assets/data/$name.json').readAsStringSync(),
     ) as List).cast<Map<String, dynamic>>();
     final old = {for (final row in prior) row['key'] as String: row};
     final current = <String, Map<String, dynamic>>{};
@@ -99,7 +99,7 @@ Future<void> main(List<String> args) async {
   await choices('mohdith', '#m');
   final dbPath = '${output.path}/rawi.db';
   await migrateReferenceDatabase(
-    inputPath: 'test/fixtures/reference_baseline/rawi.db',
+    inputPath: 'assets/database/rawi.db',
     outputPath: dbPath,
   );
   final db = sqlite3.open(dbPath);
@@ -129,7 +129,7 @@ Future<void> main(List<String> args) async {
   }
   db.close();
   diffs['rawi'] = {
-    'baselineCount': oldCount,
+    'previousSnapshotCount': oldCount,
     'added': added,
     'renamed': renamed,
     'count': rawiCount,
@@ -146,7 +146,7 @@ Future<void> main(List<String> args) async {
           ? 'partial'
           : 'currentSelectionWithHistoricalEntries',
       'method': name == 'rawi'
-          ? 'historical snapshot plus four direct autocomplete captures; no complete-coverage claim'
+          ? 'latest shipped snapshot plus four direct autocomplete captures; no complete-coverage claim'
           : 'direct complete search-page select plus retained historical IDs',
     };
   }

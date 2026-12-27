@@ -128,9 +128,7 @@ class CategoryService {
           id: id.value,
           name: entry.value as String,
           parentSelector: parent.value,
-          uri: Uri.parse(
-            '${DorarEndpoints.siteUrl}/hadith-category/cat/${Uri.encodeComponent(id.value)}',
-          ),
+          uri: id.webUri,
         ),
       );
     }
@@ -150,7 +148,14 @@ class CategoryService {
     Validators.validatePage(params.page);
     final url = QuerySerializer.buildUrl(
       '${DorarEndpoints.siteUrl}/hadith-category/cat/${Uri.encodeComponent(params.categoryId.value)}',
-      {'page': params.page},
+      {
+        'page': params.page,
+        // The site names these differently from the text-search filters.
+        'tt': params.types.map((type) => type.id).toList()..sort(),
+        'dd': params.degrees.map((degree) => degree.id).toSet().toList()
+          ..sort(),
+        'sort': params.sort?.name,
+      },
     );
     return _hadith.searchSiteUrl(
       params.specialist ? '$url&all' : url,

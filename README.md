@@ -4,7 +4,7 @@
 
 A Dart package for Dorar.net hadith search, explanations, related narrations, thematic categories and offline reference choices. The core works without Flutter; Flutter apps use `dorar_hadith_flutter`.
 
-Version 0.6.1 requires Dart 3.13.0 or later. The Flutter adapter requires Flutter 3.47.5 or later. Read the migration guide before upgrading from 0.5.x.
+Version 0.8.0 requires Dart 3.13.0 or later. The Flutter adapter requires Flutter 3.47.5 or later. Read the [migration guide](doc/MIGRATION_0_8_0.md) before upgrading from 0.7.0.
 
 ## Contents
 
@@ -12,9 +12,14 @@ Version 0.6.1 requires Dart 3.13.0 or later. The Flutter adapter requires Flutte
 - [Choose a search method](#choose-a-search-method)
 - [Identifiers and discovered choices](#identifiers-and-discovered-choices)
 - [Related hadiths and circumstances](#related-hadiths-and-circumstances)
+- [Verdict tone](#verdict-tone)
 - [Explanation text and safe formatting](#explanation-text-and-safe-formatting)
 - [Speaker attribution](#speaker-attribution)
+- [For your screens](#for-your-screens)
 - [Thematic categories](#thematic-categories)
+- [Widespread sayings that are not authentic](#widespread-sayings-that-are-not-authentic)
+- [Dorar's own sources](#dorars-own-sources)
+- [Official API](#official-api)
 - [Offline references and upgrades](#offline-references-and-upgrades)
 - [Browser setup](#browser-setup)
 - [Cache and errors](#cache-and-errors)
@@ -133,6 +138,26 @@ Strict parsing is the default. A failed request, unknown layout or malformed rec
 
 Capability states (`advertised`, `notAdvertised`, `unknown`) describe what the source page advertises. They are separate from whether a later request succeeds. Fetching sources or circumstances does not add an advertisement. Each context record keeps its own scholar, verdict and locator.
 
+## Verdict tone
+
+Use `hadith.verdictTone` to style a card from the site's judgment highlight:
+
+```dart
+import 'package:dorar_hadith/dorar_hadith.dart';
+
+String verdictStyle(HadithBase hadith) => switch (hadith.verdictTone) {
+  VerdictTone.positive => 'positive',
+  VerdictTone.negative => 'negative',
+  VerdictTone.unmarked => 'neutral',
+};
+```
+
+Positive and negative describe the source highlight, not an exact hadith grade. Dorar can highlight both صحيح and حسن positively, and both ضعيف and موضوع negatively. Continue displaying `hadith.hukm` and its attribution.
+
+Missing, unsupported or ambiguous styling returns `unmarked`, including current unstyled quick-API and specialist results. Older saved JSON without a tone also defaults to `unmarked`; no wording-based guess or extra request is made. Unknown saved enum values decode to `unmarked`.
+
+`Sharh.verdictTone` belongs to the header hadith. Its embedded hadith and each `Citation.verdictTone` use their own source judgments; `Verdict.tone` stores a citation's tone. A parent tone is never assigned to its children. Changing a source judgment manually also requires resetting or supplying its tone.
+
 ## Explanation text and safe formatting
 
 `Sharh.hadith` is a `DetailedHadith` parsed from the explanation page's header. `Sharh.embeddedHadith` holds a separately cited narration inside the body when its fields are available. `Sharh.document` holds the explanation's text, source HTML, blocks and annotations.
@@ -168,6 +193,32 @@ final tokens = documentRenderTokens(document, reviewedAttributions: [reviewed]);
 
 Validation checks the document hash, source URI, evidence, reviewer and text range. It rejects stale hashes, ranges outside the text or across a surrogate pair, missing review evidence and conflicting confirmed assignments. Heuristic candidates cannot produce confirmed speaker styling. The review process remains responsible for whether the attribution itself is correct.
 
+## For your screens
+
+These answer the questions every hadith screen asks. They read what Dorar supplied and never guess.
+
+```dart
+for (final ruling in hadith.rulings) {
+  print('${ruling.text} ${ruling.tone.name}');
+}
+final marks = findArabicMatches(hadith.hadith, 'الاعمال');
+final saved = bookmarks.contains(hadith.recordKey);
+final page = hadith.webUri; // https://dorar.net/h/{id}
+
+for (final paragraph in documentParagraphs(explanation.document!)) {
+  for (final token in paragraph.tokens) {
+    print('${token.text} ${token.link} ${token.glossary?.definition}');
+  }
+}
+```
+
+- `rulings` leaves out missing rulings and repeats. Each ruling has its own tone.
+- `findArabicMatches` ignores diacritics and spelling variants of a letter. Its ranges point into the original text.
+- `recordKey` is Dorar's ID, or a hash of the source fields for quick-search results, which have none. `matchesRecordKey` also accepts keys built the older way.
+- `hasSourceValue` is false for the `-` that Dorar prints in unknown fields.
+- `explanationId` and `offersUsul` say what to open next, for new and old saved records.
+- `client.hadith.getCopyText(id)` gives the text of the site's copy button.
+
 ## Thematic categories
 
 ```dart
@@ -180,7 +231,64 @@ final page = await client.categories.browse(CategoryBrowseParams(
 ));
 ```
 
+Topics have the filters of their page:
+
+```dart
+final weak = await client.categories.browse(CategoryBrowseParams(
+  categoryId: CategoryId(matches.data.first.id),
+  degrees: [HadithDegree.weakHadith],
+  types: {HadithTypeFilter.qudsi},
+  sort: HadithSort.degree,
+));
+```
+
 Root selectors keep their exact source value, including significant trailing spaces. Leaf IDs are opaque strings. These methods expose observed categories; they do not claim a complete reconstructed hierarchy.
+
+## Widespread sayings that are not authentic
+
+Dorar reviews sayings that people share as hadiths. Always show the ruling with the text.
+
+```dart
+final page = await client.inauthentic.browse(page: 1);
+for (final entry in page.data) {
+  print('${entry.text}\n${entry.ruling}');
+}
+final instead = await client.inauthentic.getAlternatives('4');
+print(instead.data.hadiths.first.hadith);
+```
+
+Entries have their own IDs. An alternative is an ordinary record.
+
+## Dorar's own sources
+
+```dart
+final editions = await client.catalogue.getHadithEditions();
+final sources = await client.catalogue.getExplanationSources();
+final scholars = await client.catalogue.getScholarBiographies();
+```
+
+The first list holds the printed editions that page numbers refer to. Each call downloads one whole list, up to 1.4 MB, and keeps it for 30 days.
+
+## Official API
+
+Everything above reads the public site, which can refuse automated requests. Dorar also has an [official API](https://dorar.net/api-services/hadith) for those it approves. You [ask for a token](https://dorar.net/api-services/request), and Dorar reviews each request.
+
+```dart
+// On your server. The token never goes into an app.
+final server = DorarOfficialApi(token: Platform.environment['DORAR_TOKEN']!);
+
+// In your app. Your server adds the token and passes the answer on.
+final api = DorarOfficialApi.throughServer(Uri.parse('https://example.com/dorar'));
+final results = await api.search(const OfficialSearchParams(query: 'النية'));
+final hadith = await api.getById(
+  results.first.id,
+  include: {OfficialInclude.sharh, OfficialInclude.osoul},
+);
+```
+
+Its [terms](https://dorar.net/api-services/terms) require you to keep the token on a server, show the ruling with every hadith, name الدرر السنية and link to `hadith.url`. They limit an account to 60 requests a minute and caching to 48 hours, so this class caches nothing. `toDetailedHadith()` gives the type that site search returns, for the same card. Read the explanation and the sources from `hadith.sharh` and `hadith.osoul`.
+
+This class is tested against the documented examples. Nobody has run it with a live token yet.
 
 ## Offline references and upgrades
 
@@ -221,10 +329,10 @@ A corrupt entry is removed and fetched again. Unknown challenge pages are reject
 
 Defaults are 100 memory entries, 750 SQLite rows and a seven-day lifetime. Explanation and scholar detail responses use 30 days.
 
-`DorarSubrequestException` identifies a failed associated explanation and keeps the original `DorarException` in `cause`. Direct network, timeout, rate-limit, validation, not-found and parser errors keep their types. Call `dispose()` when finished, or use `DorarClient.use` to close clients and databases automatically.
+`DorarSubrequestException` identifies a failed associated explanation and keeps the original `DorarException` in `cause`. `DorarAccessDeniedException` means that Dorar refused the request (401 or 403). The connection works, and trying again rarely helps. Direct network, timeout, rate-limit, validation, not-found and parser errors keep their types. Call `dispose()` when finished, or use `DorarClient.use` to close clients and databases automatically.
 
 ## Development and release
 
 Use FVM for repository Dart and Flutter commands. Normal tests use saved fixtures and run offline. Source capture and reference refresh are explicit development tasks. Fixtures and tools are excluded from pub archives.
 
-Read the [migration guide](doc/MIGRATION_0_6_0.md) when upgrading from 0.5.x, and the [release guide](doc/RELEASE_0_6_0.md) when preparing a package upload. The [implementation record](https://github.com/MoathCodes/dorar_hadith/blob/main/docs/DORAR_0_6_0_IMPLEMENTATION_STATUS.md) links the audit, tests and platform results. Tawaq application adoption remains a separate task.
+Read the migration guides when upgrading: [from 0.7.0](doc/MIGRATION_0_8_0.md) or [from 0.5.x](doc/MIGRATION_0_6_0.md). The [release guide](doc/RELEASE.md) explains how to prepare an upload. The [coverage table](https://github.com/MoathCodes/dorar_hadith/blob/main/docs/DORAR_COVERAGE.md) lists every hadith feature of dorar.net and the test that proves each supported one.

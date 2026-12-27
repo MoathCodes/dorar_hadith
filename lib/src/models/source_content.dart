@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
+
+import '../constants/verdict_tone.dart';
 part 'source_content.g.dart';
 
 enum BlockKind {
@@ -83,6 +85,10 @@ class Citation extends Equatable {
   final String? scholarId;
   final Verdict? verdict;
   final ParsedLocator? parsedLocator;
+
+  /// The citation's own judgment highlight, or unmarked when unavailable.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  VerdictTone get verdictTone => verdict?.tone ?? VerdictTone.unmarked;
   factory Citation.fromJson(Map<String, dynamic> json) =>
       _$CitationFromJson(json);
   Map<String, dynamic> toJson() => _$CitationToJson(this);
@@ -356,13 +362,21 @@ class Verdict extends Equatable {
     this.classification,
     this.scope,
     this.evidence,
+    this.tone = VerdictTone.unmarked,
   });
   final String raw;
   final String? classification;
   final String? scope;
   final String? evidence;
+
+  /// The source judgment's visual treatment, independent of classification.
+  @JsonKey(
+    defaultValue: VerdictTone.unmarked,
+    unknownEnumValue: VerdictTone.unmarked,
+  )
+  final VerdictTone tone;
   @override
-  List<Object?> get props => [raw, classification, scope, evidence];
+  List<Object?> get props => [raw, classification, scope, evidence, tone];
   factory Verdict.fromJson(Map<String, dynamic> json) =>
       _$VerdictFromJson(json);
   Map<String, dynamic> toJson() => _$VerdictToJson(this);

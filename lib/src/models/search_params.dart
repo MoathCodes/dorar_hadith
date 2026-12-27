@@ -59,6 +59,13 @@ abstract class HadithSearchParams with _$HadithSearchParams {
     @Default([]) List<BookId> bookIds,
     @Default([]) List<NarratorChoiceId> narratorChoiceIds,
   }) = _HadithSearchParams;
+  const HadithSearchParams._();
+
+  /// Whether there is anything for the detailed site search to look for: the
+  /// main text or an optional phrase. The quick API always needs [value].
+  bool get hasQuery =>
+      value.trim().isNotEmpty ||
+      optionalPhrases.any((phrase) => phrase.trim().isNotEmpty);
 }
 
 /// Search explanation prose. Its snippets are not complete hadith records.

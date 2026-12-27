@@ -1,3 +1,4 @@
+import '../utils/validators.dart';
 import 'query_serializer.dart';
 
 /// API endpoints and URL builders for Dorar.net
@@ -102,6 +103,27 @@ class DorarEndpoints {
     final specialistParam = specialist ? '&all' : '';
     return '$siteUrl/hadith/search?$queryString$specialistParam';
   }
+
+  /// The editions that hadith page numbers refer to.
+  static const String hadithEditions = '$siteUrl/hadith/refs';
+
+  /// The books that explanations are drawn from.
+  static const String explanationSources = '$siteUrl/hadith/sharh-refs';
+
+  /// Short biographies of the scholars whose rulings are cited.
+  static const String scholarBiographies = '$siteUrl/hadith/tarajem';
+
+  /// Widespread sayings ruled not authentic, 15 to a page.
+  static String inauthenticNarrations(int page) =>
+      '$siteUrl/fake-hadith?page=$page';
+
+  /// One of the [inauthenticNarrations], by its own numeric ID.
+  static String inauthenticNarration(String id) =>
+      '$siteUrl/fake-hadith/${Validators.validateNumericId(id, field: 'narrationId')}';
+
+  /// The text Dorar puts on the clipboard for a hadith.
+  static String hadithCopyText(String hadithId) =>
+      '$siteUrl/h/$hadithId?copy=1';
 
   /// Get mohdith (scholar) information by ID
   ///

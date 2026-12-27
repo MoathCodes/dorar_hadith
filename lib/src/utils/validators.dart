@@ -5,6 +5,12 @@ class Validators {
   /// Maximum allowed length for search text
   static const int maxSearchTextLength = 500;
 
+  /// How many optional phrases the site's search form accepts.
+  static const int maxOptionalPhrases = 4;
+
+  /// The characters allowed in a hadith record ID.
+  static final RegExp hadithIdPattern = RegExp(r'^[0-9a-zA-Z\-_]+$');
+
   /// Minimum page number
   static const int minPage = 1;
 
@@ -58,9 +64,7 @@ class Validators {
     }
 
     final trimmed = id.trim();
-    final pattern = RegExp(r'^[0-9a-zA-Z\-_]+$');
-
-    if (!pattern.hasMatch(trimmed)) {
+    if (!hadithIdPattern.hasMatch(trimmed)) {
       throw DorarValidationException(
         'Invalid hadith ID format. Only alphanumeric characters, hyphens, and underscores are allowed',
         field: 'hadithId',
@@ -99,6 +103,20 @@ class Validators {
     }
 
     return trimmed;
+  }
+
+  /// Validates an ID made only of digits.
+  ///
+  /// Throws [DorarValidationException] if invalid.
+  static String validateNumericId(String id, {required String field}) {
+    final trimmed = id.trim();
+    if (RegExp(r'^\d+$').hasMatch(trimmed)) return trimmed;
+    throw DorarValidationException(
+      'Invalid ID format. Must be numeric',
+      field: field,
+      rule: 'numeric',
+      details: {'value': trimmed},
+    );
   }
 
   /// Validates page number.

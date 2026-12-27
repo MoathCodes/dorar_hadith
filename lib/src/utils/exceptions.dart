@@ -12,6 +12,8 @@ String getExceptionMessage(DorarException exception) {
       'Server error (${exception.statusCode}): ${exception.message}',
     DorarParseException() => 'Failed to parse response: ${exception.message}',
     DorarSubrequestException() => getExceptionMessage(exception.cause),
+    DorarAccessDeniedException() =>
+      'Dorar refused the request (${exception.statusCode}).',
     DorarRateLimitException() =>
       'Rate limit exceeded. ${exception.resetAt != null ? 'Try again after ${exception.resetAt}' : 'Please try again later.'}',
   };
@@ -57,6 +59,21 @@ final class DorarNotFoundException extends DorarException {
 
   @override
   String toString() => 'DorarNotFoundException: $message (resource: $resource)';
+}
+
+/// Dorar refused the request (401 or 403). It was not retried.
+///
+/// The connection works, so asking the user to check it would mislead them.
+final class DorarAccessDeniedException extends DorarException {
+  const DorarAccessDeniedException(
+    super.message, {
+    required int super.statusCode,
+    super.details,
+  });
+
+  @override
+  String toString() =>
+      'DorarAccessDeniedException: $message (status: $statusCode)';
 }
 
 /// Exception thrown when JSON parsing fails.

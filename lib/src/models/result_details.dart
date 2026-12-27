@@ -131,6 +131,10 @@ class ExplanationReference extends Equatable {
   final ContentRelationship relationship;
   final String rawLabel;
   final Availability availability;
+
+  /// [rawLabel] without the `|` that separates it from the link before it.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  String get label => rawLabel.replaceFirst(RegExp(r'^\s*\|\s*'), '').trim();
   factory ExplanationReference.fromJson(Map<String, dynamic> json) =>
       _$ExplanationReferenceFromJson(json);
   Map<String, dynamic> toJson() => _$ExplanationReferenceToJson(this);

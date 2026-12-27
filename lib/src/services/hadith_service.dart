@@ -86,6 +86,27 @@ class HadithService {
     }
   }
 
+  /// The text that Dorar's own copy button gives for a record: the narration,
+  /// its ruling and attribution, and a link back to the page.
+  Future<String> getCopyText(String id) async {
+    Validators.validateHadithId(id);
+    final source = await _transport.get(
+      DorarEndpoints.hadithCopyText(id),
+      endpoint: 'copyText',
+      accepts: (body) {
+        try {
+          return jsonDecode(body) is String;
+        } on FormatException {
+          return false;
+        }
+      },
+    );
+    return HadithParser.cleanHadithText(
+      jsonDecode(source.body) as String,
+      HadithTextCleanMode.detail,
+    );
+  }
+
   /// Retrieves every authentic alternative in source order, excluding the seed.
   Future<ApiResponse<RelatedHadithResult>> getAlternates(
     String id, {
@@ -295,11 +316,18 @@ class HadithService {
           sourceUri: source.provenance.sourceUri,
           defaultKind: BlockKind.narration,
         );
+        final judgment = HadithParser.parseHadithInfo(article);
         return UsulSource(
           source: sourceNode.text.trim(),
           chain: chain.plainText.trim(),
           hadithText: removeHtml ? narration.plainText.trim() : clone.innerHtml,
-          citation: Citation(source: sourceNode.text.trim()),
+          citation: Citation(
+            source: sourceNode.text.trim(),
+            rawVerdict: judgment.grade.isEmpty ? null : judgment.grade,
+            verdict: judgment.grade.isEmpty
+                ? null
+                : Verdict(raw: judgment.grade, tone: judgment.gradeTone),
+          ),
           chainContent: chain,
           narrationContent: narration,
         );
@@ -373,6 +401,7 @@ class HadithService {
           book: metadata.book,
           numberOrPage: metadata.numberOrPage,
           grade: metadata.grade,
+          verdictTone: metadata.gradeTone,
         );
       },
       policy: params.parsePolicy,
@@ -465,7 +494,10 @@ class HadithService {
         block,
         source,
         removeHtml: removeHtml,
-        mode: HadithTextCleanMode.search,
+        // Topic listings print a dash before the text, as detail pages do.
+        mode: category
+            ? HadithTextCleanMode.detail
+            : HadithTextCleanMode.search,
       ),
       policy: parsePolicy,
       stage: category ? 'categoryBrowse' : 'siteSearch',

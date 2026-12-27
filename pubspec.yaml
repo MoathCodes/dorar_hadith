@@ -2,7 +2,7 @@ name: dorar_hadith
 description: >-
   A Dart library for accessing the Dorar.net hadith database.
   Search hadiths, get explanations (sharh), browse scholars, books, and narrators.
-version: 0.6.1
+version: 0.8.0
 homepage: https://github.com/MoathCodes/dorar_hadith
 repository: https://github.com/MoathCodes/dorar_hadith
 issue_tracker: https://github.com/MoathCodes/dorar_hadith/issues
@@ -37,6 +37,7 @@ dependencies:
   equatable: ^2.1.0
   html: ^0.15.7
   http: ^1.6.0
+  http_parser: ^4.1.2
   drift: ^2.35.0
   sqlite3: ^3.6.0
   path: ^1.9.1

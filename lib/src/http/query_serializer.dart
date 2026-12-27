@@ -47,15 +47,13 @@ class QuerySerializer {
         field: 'filters',
       );
     }
-    if (params.optionalPhrases.length > 4) {
+    if (params.optionalPhrases.length > Validators.maxOptionalPhrases) {
       throw const DorarValidationException(
-        'At most four optional phrase slots are supported',
+        'At most ${Validators.maxOptionalPhrases} optional phrase slots are supported',
         field: 'optionalPhrases',
       );
     }
-    if (params.value.trim().isEmpty &&
-        (isApiEndpoint ||
-            !params.optionalPhrases.any((p) => p.trim().isNotEmpty))) {
+    if (params.value.trim().isEmpty && (isApiEndpoint || !params.hasQuery)) {
       Validators.validateSearchText(params.value);
     } else if (params.value.trim().isNotEmpty) {
       Validators.validateSearchText(params.value);

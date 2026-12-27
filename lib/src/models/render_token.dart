@@ -14,6 +14,82 @@ class RenderToken {
   final BlockKind blockKind;
   final List<InlineAnnotation> annotations;
   final AttributionAnnotation? attribution;
+
+  /// The web page this text links to, if any.
+  Uri? get link => annotations
+      .map((a) => a.uri)
+      .where(
+        (uri) => uri != null && (uri.isScheme('https') || uri.isScheme('http')),
+      )
+      .firstOrNull;
+
+  /// The source's own explanation of this word, if any.
+  InlineAnnotation? get glossary =>
+      annotations.where((a) => a.definition != null).firstOrNull;
+}
+
+/// One block of a document, ready to lay out: no separators or blank edges.
+class DocumentParagraph {
+  const DocumentParagraph({
+    required this.kind,
+    required this.range,
+    required this.tokens,
+  });
+  final BlockKind kind;
+
+  /// Where the trimmed text sits in [SourcedDocument.sourceText].
+  final TextRange range;
+  final List<RenderToken> tokens;
+  String get text => tokens.map((token) => token.text).join();
+}
+
+/// Splits [document] into its source blocks and trims the space around each.
+///
+/// The wording inside a paragraph is untouched. [commentaryOnly] and
+/// [reviewedAttributions] work as they do in [documentRenderTokens].
+List<DocumentParagraph> documentParagraphs(
+  SourcedDocument document, {
+  List<AttributionAnnotation> reviewedAttributions = const [],
+  bool commentaryOnly = false,
+}) {
+  final tokens = documentRenderTokens(
+    document,
+    reviewedAttributions: reviewedAttributions,
+    commentaryOnly: commentaryOnly,
+  );
+  final paragraphs = <DocumentParagraph>[];
+  for (final block in document.blocks) {
+    final raw = block.range.extract(document.sourceText);
+    final start = block.range.start + raw.length - raw.trimLeft().length;
+    final end = block.range.end - (raw.length - raw.trimRight().length);
+    if (block.kind == BlockKind.separator || end <= start) continue;
+    final trimmed = <RenderToken>[];
+    for (final token in tokens) {
+      if (token.range.start >= end || token.range.end <= start) continue;
+      final range = TextRange(
+        token.range.start.clamp(start, end),
+        token.range.end.clamp(start, end),
+      );
+      trimmed.add(
+        RenderToken(
+          range: range,
+          text: range.extract(document.sourceText),
+          blockKind: token.blockKind,
+          annotations: token.annotations,
+          attribution: token.attribution,
+        ),
+      );
+    }
+    if (trimmed.isEmpty) continue;
+    paragraphs.add(
+      DocumentParagraph(
+        kind: block.kind,
+        range: TextRange(start, end),
+        tokens: List.unmodifiable(trimmed),
+      ),
+    );
+  }
+  return List.unmodifiable(paragraphs);
 }
 
 /// Split at structural and annotation boundaries without normalizing wording.

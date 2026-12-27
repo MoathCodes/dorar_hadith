@@ -6,6 +6,15 @@ on:
 permissions:
   contents: read
 jobs:
+  versions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: '3.13.0'
+      - name: Compare every stated version, and pub.dev
+        run: dart tool/check_versions.dart --published
   packages:
     strategy:
       fail-fast: false

@@ -1,5 +1,8 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'discovery.dart';
+import 'identifiers.dart';
+
 part 'hadith_category.freezed.dart';
 part 'hadith_category.g.dart';
 
@@ -19,4 +22,9 @@ abstract class HadithCategory with _$HadithCategory {
 
   factory HadithCategory.fromJson(Map<String, dynamic> json) =>
       _$HadithCategoryFromJson(json);
+  const HadithCategory._();
+
+  /// The same topic in the form that topic browsing uses.
+  ThematicCategory toThematicCategory() =>
+      ThematicCategory(id: id, name: name, uri: CategoryId(id).webUri);
 }

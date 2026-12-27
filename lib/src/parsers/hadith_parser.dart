@@ -1,13 +1,15 @@
 import 'package:html/dom.dart' as dom;
 
 import '../models/hadith_category.dart';
+import '../constants/verdict_tone.dart';
+import 'verdict_tone_parser.dart';
 
 /// Display prefix cleanup. Source text and HTML must remain untouched.
 enum HadithTextCleanMode {
-  /// Site/API search listings: strip leading `N -` numbering only.
+  /// Site/API text search listings: strip leading `N -` numbering only.
   search,
 
-  /// By-id / similar / alternate / usul: strip `-` / `- :` prefixes.
+  /// Topic listings, by-id / similar / alternate / usul: strip `-` / `- :` prefixes.
   detail,
 }
 
@@ -61,9 +63,12 @@ class HadithParser {
 
   /// Extract usul hadith URL from DOM element.
   ///
-  /// Looks for a link ending with `?osoul=1` which indicates usul/sources.
+  /// Looks for `/h/{id}?osoul=1`, or the older `/h/{id}/osoul` that some pages
+  /// still link to.
   static String? getUsulHadithUrl(dom.Element element) {
-    final anchor = element.querySelector('a[href\$="?osoul=1"]');
+    final anchor = element.querySelector(
+      'a[href\$="?osoul=1"], a[href\$="/osoul"]',
+    );
     return anchor?.attributes['href'];
   }
 
@@ -119,18 +124,65 @@ class HadithParser {
       final label = _normalizeText(strong.text);
       for (final entry in labels) {
         if (label.contains(entry.value)) {
-          final span = strong.querySelector('span');
-          final anchor = strong.querySelector('a');
-          final value =
-              span?.text ??
-              anchor?.text ??
-              strong.text.substring(strong.text.indexOf(':') + 1);
+          final separator = strong.text.indexOf(':');
+          final value = separator >= 0
+              ? strong.text.substring(separator + 1)
+              : strong.text.substring(
+                  strong.text.indexOf(entry.value) + entry.value.length,
+                );
           result._setField(entry.key, value.trim());
+          if (entry.key == 'grade' || entry.key == 'explainGrade') {
+            result._setTone(entry.key, parseVerdictTone(strong));
+          }
           break;
         }
       }
     }
-    // Quick API and embedded narration headers use label text plus siblings.
+    // Quick API and embedded headers put the label and value in sibling nodes.
+    for (final entry in labels) {
+      if (result._field(entry.key).isNotEmpty) continue;
+      final candidates = infoElement
+          .querySelectorAll('span')
+          .where(
+            (node) =>
+                RegExp('^\\s*${RegExp.escape(entry.value)}\\s*:\\s*\$')
+                    .hasMatch(node.text),
+          )
+          .toList();
+      for (final node in candidates) {
+        final text = StringBuffer();
+        final values = <dom.Element>[];
+        final siblings = node.parentNode?.nodes ?? <dom.Node>[];
+        for (final sibling in siblings.skip(siblings.indexOf(node) + 1)) {
+          if (sibling is dom.Element) {
+            if (labels.any(
+              (label) =>
+                  RegExp('^\\s*${RegExp.escape(label.value)}\\s*:')
+                      .hasMatch(sibling.text),
+            )) {
+              break;
+            }
+            values.add(sibling);
+          }
+          if (sibling is dom.Element || sibling is dom.Text) {
+            text.write(sibling.text);
+          }
+        }
+        result._setField(
+          entry.key,
+          text.toString().replaceFirst(RegExp(r'[|\s]+$'), '').trim(),
+        );
+        if (entry.key == 'grade' || entry.key == 'explainGrade') {
+          result._setTone(
+            entry.key,
+            candidates.length == 1
+                ? parseVerdictTone(node, values: values)
+                : VerdictTone.unmarked,
+          );
+        }
+      }
+    }
+    // Retain the text fallback for layouts without identifiable label nodes.
     for (final entry in labels) {
       if (result._field(entry.key).isNotEmpty) continue;
       final plain = infoElement.text;
@@ -181,6 +233,7 @@ class HadithParser {
     // in some search results. Matches the Node.js fallback behavior.
     if (result.grade.isEmpty && result.explainGrade.isNotEmpty) {
       result.grade = result.explainGrade;
+      result.gradeTone = result.explainGradeTone;
     }
 
     return result;
@@ -202,6 +255,13 @@ class ParsedHadithInfo {
   String numberOrPage = '';
   String grade = '';
   String explainGrade = '';
+  VerdictTone gradeTone = VerdictTone.unmarked;
+  VerdictTone explainGradeTone = VerdictTone.unmarked;
+  final _toneNodeCounts = <String, int>{};
+
+  // Mirrors DetailedHadith.hukm; lightweight records use gradeTone directly.
+  VerdictTone get verdictTone =>
+      explainGrade.trim().isNotEmpty ? explainGradeTone : gradeTone;
   String takhrij = '';
   String? mohdithId;
   String? bookId;
@@ -227,6 +287,21 @@ class ParsedHadithInfo {
     'takhrij' => takhrij,
     _ => '',
   };
+
+  void _setTone(String fieldName, VerdictTone tone) {
+    final count = _toneNodeCounts.update(
+      fieldName,
+      (count) => count + 1,
+      ifAbsent: () => 1,
+    );
+    if (count > 1) tone = VerdictTone.unmarked;
+    switch (fieldName) {
+      case 'grade':
+        gradeTone = tone;
+      case 'explainGrade':
+        explainGradeTone = tone;
+    }
+  }
 
   /// Internal helper to set field values by name
   void _setField(String fieldName, String value) {

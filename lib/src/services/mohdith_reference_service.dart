@@ -104,11 +104,12 @@ class MohdithReferenceService {
     final List<dynamic> jsonList = json.decode(jsonString) as List<dynamic>;
 
     // Parse and build cache
-    _cache = {};
+    final loaded = <String, MohdithItem>{};
     for (final item in jsonList) {
       final mohdith = MohdithItem.fromJson(item as Map<String, dynamic>);
-      _cache![mohdith.id] = mohdith;
+      loaded[mohdith.id] = mohdith;
     }
+    _cache = loaded;
   }
 
   /// Search scholars by name using fuzzy Arabic matching.

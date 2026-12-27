@@ -93,11 +93,12 @@ class BookReferenceService {
     final List<dynamic> jsonList = json.decode(jsonString) as List<dynamic>;
 
     // Parse and build cache
-    _cache = {};
+    final loaded = <String, BookItem>{};
     for (final item in jsonList) {
       final book = BookItem.fromJson(item as Map<String, dynamic>);
-      _cache![book.id] = book;
+      loaded[book.id] = book;
     }
+    _cache = loaded;
   }
 
   /// Search books by name using fuzzy Arabic matching.

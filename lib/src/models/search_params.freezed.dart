@@ -241,8 +241,8 @@ return $default(_that.value,_that.page,_that.removeHtml,_that.specialist,_that.e
 /// @nodoc
 
 
-class _HadithSearchParams implements HadithSearchParams {
-  const _HadithSearchParams({required this.value, this.page = 1, this.removeHtml = true, this.specialist = false, this.exclude, this.searchMethod, this.zone, this.types = const <HadithTypeFilter>{}, this.sort, this.optionalPhrases = const <String>[], this.parsePolicy = ParsePolicy.strict, this.degrees, this.mohdith, this.books, this.rawi, this.scholarIds = const [], this.bookIds = const [], this.narratorChoiceIds = const []});
+class _HadithSearchParams extends HadithSearchParams {
+  const _HadithSearchParams({required this.value, this.page = 1, this.removeHtml = true, this.specialist = false, this.exclude, this.searchMethod, this.zone, this.types = const <HadithTypeFilter>{}, this.sort, this.optionalPhrases = const <String>[], this.parsePolicy = ParsePolicy.strict, this.degrees, this.mohdith, this.books, this.rawi, this.scholarIds = const [], this.bookIds = const [], this.narratorChoiceIds = const []}): super._();
   
 
 /// The search query text

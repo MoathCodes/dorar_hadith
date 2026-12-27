@@ -1,7 +1,17 @@
 import 'package:dorar_hadith/dorar_hadith.dart';
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
 import 'package:test/test.dart';
 
 void main() {
+  // The default connection writes cache.db into the working directory.
+  setUpAll(
+    () => CacheDatabase.configureConnection(
+      () => DatabaseConnection(NativeDatabase.memory()),
+    ),
+  );
+  tearDownAll(CacheDatabase.resetConnection);
+
   group('DorarClient.use', () {
     test('runs the provided callback and disposes client', () async {
       final count = await DorarClient.use((c) async {

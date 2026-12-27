@@ -253,6 +253,7 @@ Future<void> errorHandlingExamples(DorarClient client) async {
     // Pattern Matching الشامل - يجب تغطية كل الحالات!
     final errorMessage = switch (e) {
       DorarNetworkException() => '🌐 خطأ في الشبكة: ${e.message}',
+      DorarAccessDeniedException() => '🔒 رفض الموقع الطلب (${e.statusCode})',
       DorarTimeoutException() =>
         '⏱️  انتهت المهلة بعد ${e.timeout.inSeconds} ثانية',
       DorarNotFoundException() => '🔍 ${e.resource} غير موجود',
@@ -380,6 +381,9 @@ String handleDorarException(DorarException exception) {
     DorarNetworkException() =>
       '🌐 خطأ في الشبكة: ${exception.message}\n'
           '💡 تأكد من اتصالك بالإنترنت',
+    DorarAccessDeniedException() =>
+      '🔒 رفض الموقع الطلب (${exception.statusCode})\n'
+          '💡 إعادة المحاولة لن تفيد غالبا',
     DorarTimeoutException() =>
       '⏱️  انتهت المهلة بعد ${exception.timeout.inSeconds} ثانية\n'
           '💡 حاول مرة أخرى أو تحقق من سرعة الإنترنت',
