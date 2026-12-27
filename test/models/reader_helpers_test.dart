@@ -3,6 +3,10 @@ import 'dart:io';
 
 import 'package:dorar_hadith/dorar_hadith.dart';
 import 'package:dorar_hadith/src/parsers/sharh_parser.dart';
+import 'package:dorar_hadith/src/services/cache_service.dart';
+import 'package:drift/native.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:test/test.dart';
 
 const quick = Hadith(
@@ -30,12 +34,40 @@ void main() {
       // Written down so that a change here is noticed: apps have saved it.
       expect(
         quick.recordKey,
-        'sha256:866e2b2bb80172f6826b480e2ebaf10eeb270696fbacef87749685246e440250',
+        'sha256:36f82362a681be76052cff8819f84870afb51ac4bc8a27e9e80dfc00448bc21b',
       );
       expect(detailed.copyWith(hadithId: '').recordKey, quick.recordKey);
       expect(
         quick.copyWith(book: 'a|b', numberOrPage: 'c').recordKey,
         isNot(quick.copyWith(book: 'a', numberOrPage: 'b|c').recordKey),
+      );
+    });
+
+    test('two rulings on one narration in one book have two keys', () async {
+      final page = jsonDecode(
+        File('test/fixtures/api_snapshots/hadith_search_api.json')
+            .readAsStringSync(),
+      ) as Map;
+      final cache = CacheService(
+        database: CacheDatabase(NativeDatabase.memory()),
+      );
+      final client = DorarHttpClient(
+        client: MockClient(
+          (_) async =>
+              http.Response.bytes(utf8.encode(page['body'] as String), 200),
+        ),
+      );
+      final results = (await HadithService(
+        client: client,
+        cache: cache,
+      ).searchViaApi(const HadithSearchParams(value: 'النية'))).data;
+      await cache.dispose();
+      final quoted = results.where((r) => r.numberOrPage == '6/382').toList();
+      expect(quoted.map((r) => r.hadith).toSet(), hasLength(1));
+      expect(quoted.map((r) => r.grade).toSet(), hasLength(2));
+      expect(
+        results.map((r) => r.recordKey).toSet(),
+        hasLength(results.toSet().length),
       );
     });
 

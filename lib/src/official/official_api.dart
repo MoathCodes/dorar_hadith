@@ -246,9 +246,15 @@ class DorarOfficialApi {
       // A failed secure connection is not a ClientException.
       throw DorarNetworkException('Unexpected error: $error');
     }
-    final body = utf8.decode(response.bodyBytes, allowMalformed: true);
-    if (response.statusCode != 200) throw _failure(response, body, path);
-    return _parse(() => (jsonDecode(body) as Map<String, dynamic>)['data']);
+    final bytes = response.bodyBytes;
+    if (response.statusCode != 200) {
+      final body = utf8.decode(bytes, allowMalformed: true);
+      throw _failure(response, body, path);
+    }
+    // Damaged text is an error: it must not reach a reader as a hadith.
+    return _parse(
+      () => (jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>)['data'],
+    );
   }
 
   static DorarException _failure(

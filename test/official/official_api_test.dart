@@ -233,6 +233,15 @@ void main() {
     await expectLater(api.getById('a'), throwsA(isA<DorarParseException>()));
   });
 
+  test('damaged text is an error, not a hadith', () async {
+    answer = http.Response.bytes([
+      ...utf8.encode('{"data":{"id":"a","text":"'),
+      0xd8,
+      ...utf8.encode('","grade":"[صحيح]","url":"https://dorar.net/h/a"}}'),
+    ], 200);
+    await expectLater(api.getById('a'), throwsA(isA<DorarParseException>()));
+  });
+
   test('a failed secure connection is a network error', () async {
     final blocked = DorarOfficialApi(
       token: 'secret',

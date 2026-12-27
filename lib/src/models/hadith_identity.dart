@@ -10,20 +10,21 @@ extension HadithIdentity on HadithBase {
   /// A key that stays the same between app runs, Dart versions and platforms.
   ///
   /// It is Dorar's own id when the record has one. The quick API has no ids, so
-  /// those records get a SHA-256 of their book, number, narrator and text.
+  /// those records get a SHA-256 of their scholar, book, number, narrator and
+  /// text. One book can quote two scholars' rulings on the same narration.
   String get recordKey {
     if (this case DetailedHadith(:final hadithId?) when hadithId.isNotEmpty) {
       return hadithId;
     }
-    final fields = jsonEncode([book, numberOrPage, rawi, hadith]);
+    final fields = jsonEncode([mohdith, book, numberOrPage, rawi, hadith]);
     return 'sha256:${sha256.convert(utf8.encode(fields))}';
   }
 
   /// Keys that apps built before [recordKey] existed, for finding old bookmarks.
   ///
+  /// They leave out the scholar, so two rulings on one narration share a key.
   /// The last part is [String.hashCode], which Dart may change between
-  /// versions. When a saved key matches neither this nor [recordKey], compare
-  /// the [recordKey] of the saved record itself.
+  /// versions. If you also saved the record, compare its [recordKey] instead.
   List<String> get legacyRecordKeys => [
     if (this is! DetailedHadith || recordKey.startsWith('sha256:'))
       '$book|$numberOrPage|$rawi|${hadith.hashCode}',
