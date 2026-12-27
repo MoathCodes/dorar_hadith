@@ -12,7 +12,7 @@ Paths below start at `https://dorar.net`. "Test" names the test that proves the 
 | Specialist tab (للمتخصص) | `&all` | `specialist: true` | `verdict_tone_service_test.dart`: site, specialist and category results retain their own highlights |
 | All words, any word, exact match | `st=` | `searchMethod` | `query_serializer_test.dart`: should serialize search method with same key for both endpoints |
 | Words to leave out | `xclude=` | `exclude` | `query_serializer_test.dart`: should serialize exclude parameter with same key for both endpoints |
-| Up to four extra phrases | `phrases[]=` | `optionalPhrases` | `search_matrix_contract_test.dart`: two-topic phrase matrix, every ordinary type and sort layout parse strictly |
+| Up to four extra phrases | `optional_phrase1=` to `4=` | `optionalPhrases` | `search_matrix_contract_test.dart`: two-topic phrase matrix, every ordinary type and sort layout parse strictly |
 | Marfoo, qudsi, companions, with an explanation | `t[]=` | `types` | `search_matrix_contract_test.dart`: two-topic phrase matrix, every ordinary type and sort layout parse strictly |
 | Degree, scholar, book, narrator | `d[]=`, `m[]=`, `s[]=`, `rawi[]=` | `degrees`, `scholarIds`, `bookIds`, `narratorChoiceIds` | `query_serializer_test.dart`: handles complex multi-filter query for site endpoint |
 | Order by degree | `sort=degree` | `sort` | `search_matrix_contract_test.dart`: two-topic phrase matrix, every ordinary type and sort layout parse strictly |
