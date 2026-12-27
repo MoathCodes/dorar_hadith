@@ -4,7 +4,7 @@
 
 A Dart package for Dorar.net hadith search, explanations, related narrations, thematic categories and offline reference choices. The core works without Flutter; Flutter apps use `dorar_hadith_flutter`.
 
-Version 0.6.1 requires Dart 3.13.0 or later. The Flutter adapter requires Flutter 3.47.5 or later. Read the migration guide before upgrading from 0.5.x.
+Version 0.7.0 requires Dart 3.13.0 or later. The Flutter adapter requires Flutter 3.47.5 or later. Read the migration guide before upgrading from 0.5.x.
 
 ## Contents
 
@@ -12,6 +12,7 @@ Version 0.6.1 requires Dart 3.13.0 or later. The Flutter adapter requires Flutte
 - [Choose a search method](#choose-a-search-method)
 - [Identifiers and discovered choices](#identifiers-and-discovered-choices)
 - [Related hadiths and circumstances](#related-hadiths-and-circumstances)
+- [Verdict tone](#verdict-tone)
 - [Explanation text and safe formatting](#explanation-text-and-safe-formatting)
 - [Speaker attribution](#speaker-attribution)
 - [Thematic categories](#thematic-categories)
@@ -132,6 +133,26 @@ Collection results separate the requested hadith from the related records and ke
 Strict parsing is the default. A failed request, unknown layout or malformed record throws a typed exception. Choose `ParsePolicy.bestEffort` to retain valid records and receive candidate, parsed and skipped counts with bounded warnings. Its related-result source can be null when the requested seed cannot be identified; ambiguous records remain in the result.
 
 Capability states (`advertised`, `notAdvertised`, `unknown`) describe what the source page advertises. They are separate from whether a later request succeeds. Fetching sources or circumstances does not add an advertisement. Each context record keeps its own scholar, verdict and locator.
+
+## Verdict tone
+
+Use `hadith.verdictTone` to style a card from the site's judgment highlight:
+
+```dart
+import 'package:dorar_hadith/dorar_hadith.dart';
+
+String verdictStyle(HadithBase hadith) => switch (hadith.verdictTone) {
+  VerdictTone.positive => 'positive',
+  VerdictTone.negative => 'negative',
+  VerdictTone.unmarked => 'neutral',
+};
+```
+
+Positive and negative describe the source highlight, not an exact hadith grade. Dorar can highlight both صحيح and حسن positively, and both ضعيف and موضوع negatively. Continue displaying `hadith.hukm` and its attribution.
+
+Missing, unsupported or ambiguous styling returns `unmarked`, including current unstyled quick-API and specialist results. Older saved JSON without a tone also defaults to `unmarked`; no wording-based guess or extra request is made. Unknown saved enum values decode to `unmarked`.
+
+`Sharh.verdictTone` belongs to the header hadith. Its embedded hadith and each `Citation.verdictTone` use their own source judgments; `Verdict.tone` stores a citation's tone. A parent tone is never assigned to its children. Changing a source judgment manually also requires resetting or supplying its tone.
 
 ## Explanation text and safe formatting
 

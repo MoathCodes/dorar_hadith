@@ -1,5 +1,7 @@
 import 'package:html/dom.dart' as dom;
+import 'package:html/parser.dart' as html;
 
+import '../constants/verdict_tone.dart';
 import '../models/hadith.dart';
 import '../models/sharh_metadata.dart';
 import '../models/source_content.dart';
@@ -60,6 +62,7 @@ class RecordParser {
       book: metadata.book,
       numberOrPage: metadata.numberOrPage,
       grade: metadata.grade,
+      verdictTone: metadata.verdictTone,
       explainGrade: metadata.explainGrade.isEmpty
           ? null
           : metadata.explainGrade,
@@ -73,9 +76,7 @@ class RecordParser {
           .map(
             (field) => SourceMetadataField(
               label: field.text.split(':').first.trim(),
-              value:
-                  field.querySelector('span')?.text ??
-                  field.text.split(':').skip(1).join(':'),
+              value: field.text.split(':').skip(1).join(':').trim(),
               sourceHtml: field.outerHtml,
             ),
           )
@@ -135,7 +136,24 @@ class RecordParser {
     narrator: record.rawi,
     scholar: record.mohdith,
     scholarId: record.mohdithId,
-    verdict: Verdict(raw: record.grade),
+    verdict: Verdict(raw: record.grade, tone: _citationGradeTone(record)),
     parsedLocator: ParsedLocator(raw: record.numberOrPage),
   );
+
+  static VerdictTone _citationGradeTone(DetailedHadith record) {
+    if (record.rawMetadata.isEmpty) {
+      return record.grade == record.hukm
+          ? record.verdictTone
+          : VerdictTone.unmarked;
+    }
+    // A citation carries grade, which may differ from the displayed summary.
+    // Reuse the preserved metadata instead of borrowing the summary's tone.
+    final fragment = html.parseFragment(
+      record.rawMetadata.map((f) => f.sourceHtml).join(),
+    );
+    final container = dom.Element.tag('div')
+      ..nodes.addAll(fragment.nodes.toList());
+    final info = HadithParser.parseHadithInfo(container);
+    return info.grade == record.grade ? info.gradeTone : VerdictTone.unmarked;
+  }
 }

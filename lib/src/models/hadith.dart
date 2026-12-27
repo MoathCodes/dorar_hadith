@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../constants/verdict_tone.dart';
 import 'hadith_category.dart';
 import 'source_content.dart';
 import 'result_details.dart';
@@ -18,6 +19,9 @@ abstract class DetailedHadith with _$DetailedHadith, HadithBase {
     required String book,
     required String numberOrPage,
     required String grade,
+    @JsonKey(unknownEnumValue: VerdictTone.unmarked)
+    @Default(VerdictTone.unmarked)
+    VerdictTone verdictTone,
     String? mohdithId,
     String? bookId,
     String? explainGrade,
@@ -63,6 +67,9 @@ abstract class ExplainedHadith with _$ExplainedHadith, HadithBase {
     required String book,
     required String numberOrPage,
     required String grade,
+    @JsonKey(unknownEnumValue: VerdictTone.unmarked)
+    @Default(VerdictTone.unmarked)
+    VerdictTone verdictTone,
     String? takhrij,
     @Default(false) bool hasSharhMetadata,
   }) = _ExplainedHadith;
@@ -77,6 +84,7 @@ abstract class ExplainedHadith with _$ExplainedHadith, HadithBase {
     book: book,
     numberOrPage: numberOrPage,
     grade: grade,
+    verdictTone: verdictTone,
     takhrij: takhrij,
     hasSharhMetadata: hasSharhMetadata,
   );
@@ -93,6 +101,9 @@ abstract class Hadith with _$Hadith, HadithBase {
     required String book,
     required String numberOrPage,
     required String grade,
+    @JsonKey(unknownEnumValue: VerdictTone.unmarked)
+    @Default(VerdictTone.unmarked)
+    VerdictTone verdictTone,
   }) = _Hadith;
   factory Hadith.fromJson(Map<String, dynamic> json) => _$HadithFromJson(json);
 
@@ -106,6 +117,12 @@ mixin HadithBase {
 
   /// Unified verdict accessor.
   String get hukm => grade;
+
+  /// The source judgment's highlight, or unmarked when unavailable.
+  ///
+  /// Changing a source judgment manually also requires resetting or supplying
+  /// its tone. The tone is not inferred from [hukm].
+  VerdictTone get verdictTone => VerdictTone.unmarked;
   String get mohdith;
   String get numberOrPage;
 

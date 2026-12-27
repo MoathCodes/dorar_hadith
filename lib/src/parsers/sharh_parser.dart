@@ -186,6 +186,7 @@ class SharhParser {
         scholar: metadata.mohdith,
         sourceId: metadata.bookId,
         scholarId: metadata.mohdithId,
+        verdict: Verdict(raw: metadata.grade, tone: metadata.gradeTone),
       );
       if (metadata.rawi.isNotEmpty &&
           metadata.mohdith.isNotEmpty &&
@@ -207,6 +208,7 @@ class SharhParser {
             book: metadata.book,
             numberOrPage: metadata.numberOrPage,
             grade: metadata.grade,
+            verdictTone: metadata.gradeTone,
             bookId: metadata.bookId,
             mohdithId: metadata.mohdithId,
             takhrij: metadata.takhrij,
