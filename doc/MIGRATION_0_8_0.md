@@ -30,6 +30,8 @@ Code that catches `DorarNetworkException` no longer catches a refusal.
 
 **Topic listings lost their leading dash.** Dorar prints `- ` before each hadith in a topic. `categories.browse` kept it in `hadith`; now it doesn't. The source text in `content` is unchanged.
 
+**Explanation snippets lost their result number.** `SharhSnippet.text` started with `1 - ` and ended with blank lines. Now it is only the excerpt. `document` is unchanged.
+
 **More records say that they have sources.** Dorar links them as `/h/{id}/osoul` on some pages. Those links were missed, so `hasUsulHadith` was false there.
 
 **`getChildren` gives `https://dorar.net` addresses.** They were `https://www.dorar.net`. Both open the same page.

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
 
+import '../parsers/hadith_parser.dart';
 import 'hadith.dart';
 import 'source_content.dart';
 import 'result_details.dart';
@@ -77,7 +78,13 @@ class SharhSnippet extends Equatable {
   final String id;
   final Uri uri;
   final SourcedDocument document;
-  String get text => document.plainText;
+
+  /// The excerpt without the result number and blank space around it.
+  /// [document] keeps the source as Dorar sent it.
+  String get text => HadithParser.cleanHadithText(
+    document.plainText,
+    HadithTextCleanMode.search,
+  );
   factory SharhSnippet.fromJson(Map<String, dynamic> json) =>
       _$SharhSnippetFromJson(json);
   Map<String, dynamic> toJson() => _$SharhSnippetToJson(this);
